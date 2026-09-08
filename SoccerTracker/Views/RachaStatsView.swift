@@ -1,0 +1,203 @@
+import SwiftUI
+import SwiftData
+
+/// End-of-night stats for a kickabout: who scored, who set them up, and which
+/// team came out on top.
+struct RachaStatsView: View {
+    @Bindable var racha: Racha
+
+    var body: some View {
+        List {
+            summarySection
+            highlightsSection
+            teamTableSection
+            scorersSection
+            assistersSection
+        }
+        .navigationTitle("Estatísticas do racha")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: - Summary
+
+    private var summarySection: some View {
+        Section {
+            HStack {
+                statTile(value: "\(racha.playedMatches.count)", label: String(localized: "Partidas"))
+                Divider()
+                statTile(value: "\(racha.totalGoals)", label: String(localized: "Gols"))
+                Divider()
+                statTile(value: "\(racha.allPlayers.count)", label: String(localized: "Jogadores"))
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func statTile(value: String, label: String) -> some View {
+        VStack(spacing: 3) {
+            Text(value)
+                .font(.title2.weight(.bold).monospacedDigit())
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Highlights
+
+    @ViewBuilder
+    private var highlightsSection: some View {
+        let scorer = racha.topScorer
+        let assister = racha.topAssister
+        let team = racha.mostWinningTeam
+
+        if scorer != nil || assister != nil || team != nil {
+            Section("Destaques") {
+                if let scorer {
+                    highlightRow(
+                        icon: "soccerball",
+                        tint: .green,
+                        title: String(localized: "Artilheiro"),
+                        name: scorer.player.name,
+                        detail: pluralized(scorer.goals, "gol", "gols")
+                    )
+                }
+                if let assister {
+                    highlightRow(
+                        icon: "hand.point.up.left.fill",
+                        tint: .blue,
+                        title: String(localized: "Mais assistências"),
+                        name: assister.player.name,
+                        detail: pluralized(assister.assists, "assistência", "assistências")
+                    )
+                }
+                if let team {
+                    highlightRow(
+                        icon: "trophy.fill",
+                        tint: .orange,
+                        title: String(localized: "Melhor time"),
+                        name: team.team.name,
+                        detail: pluralized(team.won, "vitória", "vitórias")
+                    )
+                }
+            }
+        }
+    }
+
+    private func highlightRow(icon: String, tint: Color, title: String, name: String, detail: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.body)
+                .foregroundStyle(tint)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(name)
+                    .font(.body.weight(.semibold))
+            }
+            Spacer(minLength: 8)
+            Text(detail)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+    }
+
+    // MARK: - Team table
+
+    private var teamTableSection: some View {
+        Section {
+            HStack(spacing: 0) {
+                Text("Time")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    Text("J")
+                    Text("V")
+                    Text("E")
+                    Text("D")
+                    Text("SG")
+                    Text("Pts")
+                }
+                .frame(width: 30)
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+
+            ForEach(racha.teamStandings) { standing in
+                HStack(spacing: 0) {
+                    TeamBadge(team: standing.team, font: .subheadline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Group {
+                        Text("\(standing.played)")
+                        Text("\(standing.won)")
+                        Text("\(standing.drawn)")
+                        Text("\(standing.lost)")
+                        Text(standing.goalDifference > 0 ? "+\(standing.goalDifference)" : "\(standing.goalDifference)")
+                        Text("\(standing.points)")
+                            .fontWeight(.semibold)
+                    }
+                    .font(.subheadline.monospacedDigit())
+                    .frame(width: 30)
+                }
+            }
+        } header: {
+            Text("Classificação")
+        } footer: {
+            Text("3 pontos por vitória, 1 por empate. Só contam as partidas encerradas.")
+        }
+    }
+
+    // MARK: - Player lists
+
+    private var scorersSection: some View {
+        Section("Artilharia") {
+            if racha.scorers.isEmpty {
+                Text("Nenhum gol ainda.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(racha.scorers.enumerated()), id: \.element.id) { index, standing in
+                    playerRow(rank: index + 1, standing: standing, value: "\(standing.goals)")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var assistersSection: some View {
+        if !racha.assisters.isEmpty {
+            Section("Mais assistências") {
+                ForEach(Array(racha.assisters.enumerated()), id: \.element.id) { index, standing in
+                    playerRow(rank: index + 1, standing: standing, value: "\(standing.assists)")
+                }
+            }
+        }
+    }
+
+    private func playerRow(rank: Int, standing: PlayerStanding, value: String) -> some View {
+        HStack(spacing: 12) {
+            Text("\(rank)")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 18, alignment: .trailing)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(standing.player.name)
+                HStack(spacing: 5) {
+                    TeamDot(team: standing.player.team, size: 7)
+                    Text(standing.teamName)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Text(value)
+                .font(.body.weight(.semibold).monospacedDigit())
+        }
+        .padding(.vertical, 2)
+    }
+}
