@@ -14,8 +14,6 @@ struct RachaStatsView: View {
             scorersSection
             assistersSection
         }
-        .navigationTitle("Estatísticas do racha")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: - Summary
@@ -182,6 +180,8 @@ struct RachaStatsView: View {
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 18, alignment: .trailing)
+
+            PlayerAvatar(player: standing.player, size: 32)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(standing.player.name)

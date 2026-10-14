@@ -18,9 +18,7 @@ struct TeamEditView: View {
 
                 HStack(spacing: 12) {
                     ForEach(Array(TeamPalette.colors.enumerated()), id: \.offset) { offset, color in
-                        Circle()
-                            .fill(color)
-                            .frame(width: 24, height: 24)
+                        TeamColorCircle(color: color, size: 24)
                             .overlay {
                                 Circle()
                                     .strokeBorder(Color.primary, lineWidth: team.colorIndex == offset ? 2.5 : 0)
@@ -33,14 +31,10 @@ struct TeamEditView: View {
 
             Section {
                 ForEach(team.orderedPlayers) { player in
-                    HStack {
-                        Text(player.name)
-                        Spacer()
-                        if player.goalCount > 0 || player.assistCount > 0 {
-                            Text("\(player.goalCount)G · \(player.assistCount)A")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                    NavigationLink {
+                        PlayerDetailView(player: player)
+                    } label: {
+                        PlayerRow(player: player)
                     }
                 }
                 .onDelete(perform: deletePlayers)
@@ -66,7 +60,7 @@ struct TeamEditView: View {
                         .foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Apagar um jogador também apaga os gols e as assistências dele.")
+                Text("Toque num jogador para pôr a foto. Apagar um jogador também apaga os gols e as assistências dele.")
             }
         }
         .navigationTitle(team.name)
@@ -95,6 +89,24 @@ struct TeamEditView: View {
                 }
             }
             context.delete(player)
+        }
+    }
+}
+
+/// Linha de jogador com foto, nome e o resumo de gols e assistências.
+struct PlayerRow: View {
+    let player: Player
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PlayerAvatar(player: player, size: 34)
+            Text(player.name)
+            Spacer()
+            if player.goalCount > 0 || player.assistCount > 0 {
+                Text("\(player.goalCount)G · \(player.assistCount)A")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

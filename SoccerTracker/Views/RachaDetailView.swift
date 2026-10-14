@@ -1,16 +1,59 @@
 import SwiftUI
 import SwiftData
 
-/// A kickabout: its teams, every match played in it, and the way in to the
-/// end-of-night stats.
+/// As três abas de dentro de um racha.
+enum RachaTab: Hashable {
+    case partidas
+    case times
+    case estatisticas
+}
+
+/// Um racha, organizado em abas: as partidas da noite, os times com seus
+/// jogadores, e as estatísticas.
+///
+/// Assim o app usa dois tipos de navegação: a pilha (`NavigationStack`), que
+/// leva da lista de rachas até uma partida ou um jogador, e as abas
+/// (`TabView`), que trocam de assunto dentro do mesmo racha. Ao abrir uma
+/// partida ou um jogador a tela empilhada cobre as abas, e o "voltar" retorna
+/// para a aba em que se estava.
 struct RachaDetailView: View {
     @Environment(\.modelContext) private var context
     @Bindable var racha: Racha
 
+    @State private var tab: RachaTab = .partidas
     @State private var showingNewMatch = false
     @State private var pendingMatch: Match?
 
     var body: some View {
+        TabView(selection: $tab) {
+            matchesTab
+                .tabItem { Label("Partidas", systemImage: "sportscourt.fill") }
+                .badge(racha.liveMatch == nil ? 0 : 1)
+                .tag(RachaTab.partidas)
+
+            teamsTab
+                .tabItem { Label("Times", systemImage: "person.3.fill") }
+                .tag(RachaTab.times)
+
+            statsTab
+                .tabItem { Label("Estatísticas", systemImage: "chart.bar.fill") }
+                .tag(RachaTab.estatisticas)
+        }
+        .navigationTitle(racha.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showingNewMatch) {
+            NewMatchView(racha: racha) { match in
+                pendingMatch = match
+            }
+        }
+        .navigationDestination(item: $pendingMatch) { match in
+            MatchScreen(match: match)
+        }
+    }
+
+    // MARK: - Partidas
+
+    private var matchesTab: some View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
@@ -69,40 +112,58 @@ struct RachaDetailView: View {
                     .onDelete(perform: deleteMatches)
                 }
             }
+        }
+    }
 
-            Section("Times") {
-                ForEach(racha.orderedTeams) { team in
+    // MARK: - Times
+
+    private var teamsTab: some View {
+        List {
+            ForEach(racha.orderedTeams) { team in
+                Section {
+                    if team.players.isEmpty {
+                        Text("Nenhum jogador ainda.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(team.orderedPlayers) { player in
+                            NavigationLink {
+                                PlayerDetailView(player: player)
+                            } label: {
+                                PlayerRow(player: player)
+                            }
+                        }
+                    }
+
                     NavigationLink {
                         TeamEditView(team: team)
                     } label: {
-                        HStack {
-                            TeamBadge(team: team)
-                            Spacer()
-                            Text("\(team.players.count)")
-                                .foregroundStyle(.secondary)
-                        }
+                        Label("Editar time", systemImage: "pencil")
+                            .foregroundStyle(.tint)
+                    }
+                } header: {
+                    HStack {
+                        TeamBadge(team: team, font: .subheadline.weight(.semibold))
+                            .textCase(nil)
+                        Spacer()
+                        Text(pluralized(team.players.count, "jogador", "jogadores"))
                     }
                 }
             }
+        }
+    }
 
-            Section {
-                NavigationLink {
-                    RachaStatsView(racha: racha)
-                } label: {
-                    Label("Estatísticas do racha", systemImage: "chart.bar.fill")
-                }
-                .disabled(racha.matches.isEmpty)
-            }
-        }
-        .navigationTitle(racha.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showingNewMatch) {
-            NewMatchView(racha: racha) { match in
-                pendingMatch = match
-            }
-        }
-        .navigationDestination(item: $pendingMatch) { match in
-            MatchScreen(match: match)
+    // MARK: - Estatísticas
+
+    @ViewBuilder
+    private var statsTab: some View {
+        if racha.matches.isEmpty {
+            ContentUnavailableView(
+                "Sem estatísticas ainda",
+                systemImage: "chart.bar",
+                description: Text("Elas aparecem depois da primeira partida do racha.")
+            )
+        } else {
+            RachaStatsView(racha: racha)
         }
     }
 
@@ -138,10 +199,6 @@ struct MatchScreen: View {
 
     @State private var fim: FimDePartida?
 
-    /// O cronômetro é calculado a partir de uma data, então ninguém avisa
-    /// quando ele chega a zero — é preciso olhar de tempos em tempos.
-    private let pulso = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
-
     var body: some View {
         Group {
             if match.isFinished {
@@ -153,8 +210,14 @@ struct MatchScreen: View {
         .onChange(of: match.isGoalLimitReached) { _, chegou in
             if chegou { encerrar(por: .limiteDeGols) }
         }
-        .onReceive(pulso) { _ in
-            if match.isTimeUp { encerrar(por: .tempoEsgotado) }
+        .task {
+            // O cronômetro é calculado a partir de uma data, então ninguém
+            // avisa quando ele chega a zero — é preciso olhar de tempos em
+            // tempos. A tarefa é cancelada sozinha quando a tela sai.
+            while !Task.isCancelled {
+                if match.isTimeUp { encerrar(por: .tempoEsgotado) }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
         }
         .alert(
             "Partida encerrada",

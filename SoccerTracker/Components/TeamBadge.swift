@@ -1,5 +1,23 @@
 import SwiftUI
 
+/// Bolinha com a cor da camisa do time.
+///
+/// Leva um contorno bem fino: sem ele, o time de camisa preta some no fundo
+/// escuro quando o iPhone está no modo escuro.
+struct TeamColorCircle: View {
+    let color: Color
+    var size: CGFloat = 10
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .overlay {
+                Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: size > 14 ? 1 : 0.75)
+            }
+            .frame(width: size, height: size)
+    }
+}
+
 /// A coloured dot plus the team's name, used anywhere a team is listed.
 struct TeamBadge: View {
     let team: Team?
@@ -7,9 +25,7 @@ struct TeamBadge: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Circle()
-                .fill(team?.color ?? Color.secondary)
-                .frame(width: 10, height: 10)
+            TeamColorCircle(color: team?.color ?? Color.secondary, size: 10)
             Text(team?.name ?? "—")
                 .font(font)
                 .lineLimit(1)
@@ -23,8 +39,6 @@ struct TeamDot: View {
     var size: CGFloat = 10
 
     var body: some View {
-        Circle()
-            .fill(team?.color ?? Color.secondary)
-            .frame(width: size, height: size)
+        TeamColorCircle(color: team?.color ?? Color.secondary, size: size)
     }
 }

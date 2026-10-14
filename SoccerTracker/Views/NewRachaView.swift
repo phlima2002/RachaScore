@@ -181,18 +181,14 @@ private struct TeamDraftSection: View {
     var body: some View {
         Section {
             HStack(spacing: 10) {
-                Circle()
-                    .fill(TeamPalette.color(team.colorIndex))
-                    .frame(width: 16, height: 16)
+                TeamColorCircle(color: TeamPalette.color(team.colorIndex), size: 16)
                 TextField("Nome do time", text: $team.name)
                     .textInputAutocapitalization(.words)
             }
 
             HStack(spacing: 12) {
                 ForEach(Array(TeamPalette.colors.enumerated()), id: \.offset) { offset, color in
-                    Circle()
-                        .fill(color)
-                        .frame(width: 22, height: 22)
+                    TeamColorCircle(color: color, size: 22)
                         .overlay {
                             Circle()
                                 .strokeBorder(Color.primary, lineWidth: team.colorIndex == offset ? 2.5 : 0)

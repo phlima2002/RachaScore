@@ -41,7 +41,7 @@ struct GoalEntrySheet: View {
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(scorerCandidates) { player in
-                            selectionRow(name: player.name, isSelected: scorer?.id == player.id) {
+                            selectionRow(name: player.name, player: player, isSelected: scorer?.id == player.id) {
                                 scorer = player
                                 if assister?.id == player.id { assister = nil }
                             }
@@ -55,7 +55,7 @@ struct GoalEntrySheet: View {
                             assister = nil
                         }
                         ForEach(assistCandidates) { player in
-                            selectionRow(name: player.name, isSelected: assister?.id == player.id) {
+                            selectionRow(name: player.name, player: player, isSelected: assister?.id == player.id) {
                                 assister = player
                             }
                         }
@@ -99,9 +99,12 @@ struct GoalEntrySheet: View {
         }
     }
 
-    private func selectionRow(name: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+    private func selectionRow(name: String, player: Player? = nil, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
+            HStack(spacing: 12) {
+                if let player {
+                    PlayerAvatar(player: player, size: 28)
+                }
                 Text(name)
                     .foregroundStyle(.primary)
                 Spacer()

@@ -13,6 +13,11 @@ final class Player: Identifiable {
     var id: UUID = UUID()
     var name: String = ""
 
+    /// Foto do jogador (câmera ou galeria), já reduzida e em JPEG.
+    /// `externalStorage` deixa o SwiftData guardar a imagem fora do banco,
+    /// que continua leve mesmo com muitas fotos.
+    @Attribute(.externalStorage) var photoData: Data?
+
     var team: Team?
 
     init(name: String) {

@@ -207,6 +207,8 @@
 				DEVELOPMENT_LANGUAGE = "pt-BR";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = RachaScore;
+				INFOPLIST_KEY_NSCameraUsageDescription = "O RachaScore usa a câmera para tirar a foto dos jogadores.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -235,6 +237,8 @@
 				DEVELOPMENT_LANGUAGE = "pt-BR";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = RachaScore;
+				INFOPLIST_KEY_NSCameraUsageDescription = "O RachaScore usa a câmera para tirar a foto dos jogadores.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
