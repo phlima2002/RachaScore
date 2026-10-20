@@ -82,17 +82,33 @@ struct RachaDetailView: View {
             }
 
             Section {
-                Button {
-                    showingNewMatch = true
-                } label: {
-                    Label("Nova partida", systemImage: "plus.circle.fill")
+                // Só uma partida ao vivo por vez: enquanto houver uma rolando,
+                // o botão principal leva de volta a ela, em vez de deixar
+                // começar outra (o que deixaria duas partidas "AO VIVO").
+                if let aoVivo = racha.liveMatch {
+                    Button {
+                        pendingMatch = aoVivo
+                    } label: {
+                        Label("Voltar à partida ao vivo", systemImage: "play.circle.fill")
+                    }
+                    .buttonStyle(.principal)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                } else {
+                    Button {
+                        showingNewMatch = true
+                    } label: {
+                        Label("Nova partida", systemImage: "plus.circle.fill")
+                    }
+                    .buttonStyle(.principal)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                    .disabled(racha.teams.count < 2)
                 }
-                .buttonStyle(.principal)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-                .disabled(racha.teams.count < 2)
             } footer: {
-                if racha.teams.count < 2 {
+                if let aoVivo = racha.liveMatch {
+                    Text("\(aoVivo.teamName(.home)) x \(aoVivo.teamName(.away)) ainda está rolando. Encerre essa partida para começar a próxima.")
+                } else if racha.teams.count < 2 {
                     Text("Cadastre pelo menos dois times antes de começar uma partida.")
                 }
             }
