@@ -18,7 +18,7 @@ struct TeamColorCircle: View {
     }
 }
 
-/// A coloured dot plus the team's name, used anywhere a team is listed.
+/// Bolinha da cor do time mais o nome — usada em todo lugar que lista times.
 struct TeamBadge: View {
     let team: Team?
     var font: Font = .body
@@ -33,7 +33,7 @@ struct TeamBadge: View {
     }
 }
 
-/// Just the dot, for tight rows.
+/// Só a bolinha, para linhas com pouco espaço.
 struct TeamDot: View {
     let team: Team?
     var size: CGFloat = 10

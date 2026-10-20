@@ -1,10 +1,11 @@
 import SwiftUI
 import SwiftData
 
-/// The match while it's being played: countdown, manual score, goal log.
+/// A partida enquanto está rolando: placar, cronômetro, botões de gol, lista
+/// de gols e elencos.
 ///
-/// Finishing on the goal cap or on the clock is handled by `MatchScreen`; the
-/// button here is only for ending a match early.
+/// O encerramento automático (limite de gols ou tempo) fica na `MatchScreen`;
+/// o botão "Encerrar agora" daqui é só para terminar antes da hora.
 struct LiveMatchView: View {
     @Environment(\.modelContext) private var context
     @Bindable var match: Match
@@ -89,8 +90,9 @@ struct LiveMatchView: View {
         }
     }
 
-    // MARK: - Pieces
+    // MARK: - Partes da tela
 
+    /// O botão "Gol" de um time: abre a folha para registrar quem marcou.
     private func goalButton(for side: TeamSide) -> some View {
         Button {
             goalEntrySide = side
@@ -115,6 +117,7 @@ struct LiveMatchView: View {
         .disabled(match.squad(side).isEmpty)
     }
 
+    /// O elenco de um time, com gols e assistências de cada um nesta partida.
     private func squadSection(_ side: TeamSide) -> some View {
         Section {
             let squad = match.squad(side)
@@ -141,8 +144,9 @@ struct LiveMatchView: View {
         }
     }
 
-    // MARK: - Actions
+    // MARK: - Ações
 
+    /// Apaga gols arrastando a linha para o lado.
     private func deleteGoals(at offsets: IndexSet) {
         let ordered = match.timeline
         for index in offsets {

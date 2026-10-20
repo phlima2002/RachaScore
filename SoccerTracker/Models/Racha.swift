@@ -1,12 +1,12 @@
 import Foundation
 import SwiftData
 
-/// A kickabout session: one evening / afternoon of football at one place, made
-/// up of several short matches between the same handful of teams.
+/// Um racha: uma noite (ou tarde) de futebol num lugar, formada por várias
+/// partidas curtas entre os mesmos times.
 ///
-/// This is the top-level object in the app — matches live inside a racha, and
-/// the season-style stats (top scorer, most assists, which team won most) are
-/// aggregated across it.
+/// É o objeto principal do app — as partidas ficam dentro de um racha, e as
+/// estatísticas (artilheiro, assistências, time que mais venceu) são somadas
+/// por racha.
 @Model
 final class Racha {
     var id: UUID = UUID()
@@ -14,12 +14,12 @@ final class Racha {
     var date: Date = Date()
     var venue: String = ""
 
-    /// The `Account.id` this kickabout belongs to. Stored as a plain id rather
-    /// than a relationship — one less pair of relationships for SwiftData to
-    /// wire up, and the filtering is a simple comparison.
+    /// O `Account.id` do dono deste racha. É guardado como um id simples, e
+    /// não como relação, para o filtro "cada conta vê só os seus rachas" ser
+    /// uma comparação direta.
     var ownerID: UUID?
 
-    /// Defaults every new match in this racha inherits.
+    /// Regras padrão que toda partida nova deste racha herda.
     var goalLimit: Int = 3
     var lengthMinutes: Int = 8
 
@@ -48,19 +48,22 @@ final class Racha {
 
     var formatSummary: String { "\(goalLimit) · \(lengthMinutes)" }
 
+    /// Os times na ordem em que foram criados.
     var orderedTeams: [Team] {
         teams.sorted { $0.createdAt < $1.createdAt }
     }
 
-    /// Newest match first.
+    /// Partidas da mais nova para a mais antiga.
     var orderedMatches: [Match] {
         matches.sorted { $0.date > $1.date }
     }
 
+    /// Só as partidas encerradas (as que contam na classificação).
     var playedMatches: [Match] {
         matches.filter { $0.isFinished }
     }
 
+    /// A partida que está rolando agora, se houver.
     var liveMatch: Match? {
         matches.first { !$0.isFinished }
     }
@@ -71,29 +74,33 @@ final class Racha {
 
     var totalGoals: Int { allGoals.count }
 
-    // MARK: - Counting
+    // MARK: - Contagens
     //
-    // Everything is counted by walking Racha → Match → Goal. That
-    // chain has exactly one relationship between each pair of types, so it is
-    // the only wiring SwiftData resolves unambiguously.
+    // Tudo é contado percorrendo Racha → Partida → Gol. Esse caminho tem
+    // exatamente uma relação entre cada par de tipos, então é o único que o
+    // SwiftData resolve sem confusão (veja o comentário em `Player`).
 
+    /// Todos os gols de todas as partidas do racha.
     var allGoals: [Goal] { matches.flatMap(\.goals) }
 
+    /// Total de gols de um jogador no racha (sem gol contra).
     func goals(scoredBy player: Player) -> Int {
         allGoals.filter { $0.scorer?.id == player.id && !$0.isOwnGoal }.count
     }
 
+    /// Total de gols contra de um jogador no racha.
     func ownGoals(by player: Player) -> Int {
         allGoals.filter { $0.scorer?.id == player.id && $0.isOwnGoal }.count
     }
 
+    /// Total de assistências de um jogador no racha.
     func assists(by player: Player) -> Int {
         allGoals.filter { $0.assister?.id == player.id }.count
     }
 
-    /// Goals that reference this player, so deleting them stays explicit
-    /// rather than relying on a cascade through a relationship that doesn't
-    /// exist.
+    /// Os gols em que este jogador aparece (como autor ou assistente). Usado
+    /// ao apagar um jogador: os gols dele são apagados à mão, porque não há
+    /// relação que faça isso automaticamente.
     func goals(referencing player: Player) -> [Goal] {
         allGoals.filter { $0.scorer?.id == player.id || $0.assister?.id == player.id }
     }

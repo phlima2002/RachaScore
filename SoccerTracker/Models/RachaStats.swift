@@ -1,6 +1,6 @@
 import Foundation
 
-/// A player's totals across every match of one racha.
+/// Os números de um jogador somando todas as partidas do racha.
 struct PlayerStanding: Identifiable {
     let player: Player
     let goals: Int
@@ -12,7 +12,8 @@ struct PlayerStanding: Identifiable {
     var teamName: String { player.team?.name ?? "—" }
 }
 
-/// A team's record across every finished match of one racha.
+/// A campanha de um time nas partidas encerradas do racha (como numa
+/// tabela de campeonato).
 struct TeamStanding: Identifiable {
     let team: Team
     let played: Int
@@ -23,13 +24,17 @@ struct TeamStanding: Identifiable {
     let goalsAgainst: Int
 
     var id: UUID { team.id }
+    /// 3 pontos por vitória, 1 por empate.
     var points: Int { won * 3 + drawn }
     var goalDifference: Int { goalsFor - goalsAgainst }
 }
 
+/// As estatísticas do racha. Ficam numa extensão separada para o arquivo
+/// do modelo `Racha` continuar curto.
 extension Racha {
 
-    /// Every player, best contributors first.
+    /// Todos os jogadores, ordenados por gols, depois assistências, depois
+    /// nome.
     var playerStandings: [PlayerStanding] {
         allPlayers
             .map { player in
@@ -47,12 +52,12 @@ extension Racha {
             }
     }
 
-    /// Players who actually scored, most goals first.
+    /// A artilharia: só quem marcou, do que mais fez gol para o que menos fez.
     var scorers: [PlayerStanding] {
         playerStandings.filter { $0.goals > 0 }
     }
 
-    /// Players who actually assisted, most assists first.
+    /// Ranking de assistências: só quem deu passe para gol.
     var assisters: [PlayerStanding] {
         playerStandings
             .filter { $0.assists > 0 }
@@ -62,7 +67,9 @@ extension Racha {
             }
     }
 
-    /// League table over the finished matches of this racha.
+    /// A tabela de classificação. Percorre as partidas encerradas somando
+    /// jogos, vitórias, empates, derrotas e gols de cada time; depois ordena
+    /// por pontos, saldo de gols, gols marcados e, por fim, nome.
     var teamStandings: [TeamStanding] {
         var played: [UUID: Int] = [:]
         var won: [UUID: Int] = [:]
@@ -115,8 +122,8 @@ extension Racha {
             }
     }
 
-    /// Only a highlight when one person or team is clear of the rest — a shared
-    /// lead is not a "top scorer".
+    /// Os "Destaques". Só aparecem quando alguém está sozinho na frente —
+    /// dois empatados no topo não fazem um artilheiro.
 
     var topScorer: PlayerStanding? {
         guard let best = scorers.first else { return nil }

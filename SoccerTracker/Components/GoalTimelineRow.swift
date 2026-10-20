@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One line in a match's goal timeline.
+/// Uma linha da lista de gols: minuto, autor, selo "GC" no gol contra,
+/// assistência e a cor do time que ganhou o gol.
 struct GoalTimelineRow: View {
     let goal: Goal
     let match: Match

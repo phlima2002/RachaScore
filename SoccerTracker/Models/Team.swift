@@ -1,19 +1,19 @@
 import Foundation
 import SwiftData
 
-/// One of the fixed teams inside a racha. Teams keep their squad across every
-/// match of that racha, which is what makes "who won the most" answerable.
+/// Um dos times fixos do racha. O time mantém os mesmos jogadores em todas
+/// as partidas da noite — é isso que permite dizer "quem venceu mais".
 ///
-/// Like `Player`, this deliberately has no inverse arrays back to `Match`:
-/// home and away would be two relationships to the same type, which SwiftData
-/// mixes up. Matches are always read from the racha instead.
+/// Assim como `Player`, o time não guarda a lista das próprias partidas:
+/// mandante e visitante seriam duas relações para o mesmo tipo, que o
+/// SwiftData confunde. As partidas são sempre lidas a partir do racha.
 @Model
 final class Team {
     var id: UUID = UUID()
     var name: String = ""
-    /// Index into `TeamPalette.colors` — the team's shirt colour.
+    /// Posição na lista `TeamPalette.colors` — a cor da camisa do time.
     var colorIndex: Int = 0
-    /// Keeps the teams in the order they were created.
+    /// Mantém os times na ordem em que foram criados.
     var createdAt: Date = Date()
 
     var racha: Racha?
@@ -28,15 +28,17 @@ final class Team {
         self.createdAt = Date()
     }
 
+    /// Os jogadores em ordem alfabética.
     var orderedPlayers: [Player] {
         players.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Every match of the racha this team took part in.
+    /// Todas as partidas do racha em que este time jogou.
     var allMatches: [Match] {
         (racha?.matches ?? []).filter { $0.homeTeam?.id == id || $0.awayTeam?.id == id }
     }
 
+    /// Só as partidas encerradas deste time.
     var finishedMatches: [Match] {
         allMatches.filter { $0.isFinished }
     }

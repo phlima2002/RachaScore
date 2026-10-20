@@ -1,15 +1,16 @@
 import SwiftUI
 
-/// Countdown clock for the match length, with start / pause / reset.
+/// O cronômetro da partida, com os botões Começar/Pausar/Retomar e Zerar.
 ///
-/// The countdown is derived from a stored end date rather than a ticking
-/// counter, so it stays correct if the app is backgrounded or relaunched
-/// mid-match.
+/// O tempo vem do horário final guardado na partida, e não de um contador
+/// que soma segundos — por isso continua certo mesmo se o app for fechado ou
+/// ficar em segundo plano no meio do jogo.
 struct MatchTimerView: View {
     @Bindable var match: Match
 
     var body: some View {
-        // Only drive a repainting timeline while the clock is actually running.
+        // Só redesenha a tela a cada meio segundo enquanto o relógio está
+        // rodando; parado, não gasta bateria à toa.
         if match.isTimerRunning {
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                 panel
@@ -19,6 +20,7 @@ struct MatchTimerView: View {
         }
     }
 
+    /// O mostrador com o tempo e os botões.
     private var panel: some View {
         let remaining = match.remainingSeconds
         let timeUp = match.isTimeUp
@@ -67,11 +69,13 @@ struct MatchTimerView: View {
         .animation(.snappy, value: match.isTimerRunning)
     }
 
+    /// O texto do botão principal muda conforme o estado do relógio.
     private var startButtonTitle: String {
         if match.isTimerRunning { return String(localized: "Pausar") }
         return match.hasTimerStarted ? String(localized: "Retomar") : String(localized: "Começar")
     }
 
+    /// Formata segundos como relógio: 425 → "7:05".
     static func clock(_ seconds: Double) -> String {
         let total = max(0, Int(seconds.rounded(.up)))
         return String(format: "%d:%02d", total / 60, total % 60)

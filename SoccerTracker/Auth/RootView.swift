@@ -1,7 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Decides between the sign-in screen and the app itself.
+/// O "porteiro" do app: se tem alguém logado, mostra a lista de rachas;
+/// se não, mostra a tela de login.
 struct RootView: View {
     @Environment(AuthSession.self) private var session
     @Query private var accounts: [Account]

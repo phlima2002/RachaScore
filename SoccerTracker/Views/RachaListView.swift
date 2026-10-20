@@ -1,7 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Root screen: the signed-in account's rachas, newest first.
+/// Tela inicial depois do login: os rachas da conta, do mais novo para o
+/// mais antigo. É aqui que começa a `NavigationStack` (navegação em pilha).
 struct RachaListView: View {
     @Environment(\.modelContext) private var context
     @Environment(AuthSession.self) private var session
@@ -13,8 +14,8 @@ struct RachaListView: View {
     @State private var pendingRacha: Racha?
     @State private var confirmingSignOut = false
 
-    /// Filtered in Swift rather than in the query predicate — the number of
-    /// kickabouts on one phone is small, and this keeps the fetch simple.
+    /// Só os rachas desta conta. O filtro é feito aqui, e não na busca do
+    /// banco, porque são poucos rachas por celular e assim a busca fica simples.
     private var rachas: [Racha] {
         allRachas.filter { $0.ownerID == account.id }
     }
@@ -89,6 +90,8 @@ struct RachaListView: View {
         }
     }
 
+    /// Apaga rachas arrastando a linha para o lado (times, partidas e gols
+    /// vão junto, por causa da cascata).
     private func deleteRachas(at offsets: IndexSet) {
         for index in offsets {
             context.delete(rachas[index])
@@ -96,6 +99,8 @@ struct RachaListView: View {
     }
 }
 
+/// Uma linha da lista: nome, data, cores dos times, quantas partidas e o
+/// selo "AO VIVO".
 private struct RachaRow: View {
     let racha: Racha
 

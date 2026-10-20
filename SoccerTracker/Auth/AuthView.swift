@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Sign in to an existing local account, or create one.
+/// Tela de login: entrar numa conta que já existe ou criar uma nova.
 struct AuthView: View {
     @Environment(\.modelContext) private var context
     @Environment(AuthSession.self) private var session
@@ -121,7 +121,7 @@ struct AuthView: View {
         .animation(.snappy, value: isSignUp)
     }
 
-    // MARK: - Pieces
+    // MARK: - Partes da tela
 
     private var header: some View {
         VStack(spacing: 10) {
@@ -139,6 +139,7 @@ struct AuthView: View {
         .padding(.bottom, 4)
     }
 
+    /// Um campo de texto comum (nome ou e-mail), já com o teclado certo.
     private func field(
         title: String,
         text: Binding<String>,
@@ -158,6 +159,7 @@ struct AuthView: View {
             .padding(16)
     }
 
+    /// Um campo de senha, que esconde o que é digitado.
     private func secureField(
         title: String,
         text: Binding<String>,
@@ -173,8 +175,10 @@ struct AuthView: View {
             .padding(16)
     }
 
-    // MARK: - Actions
+    // MARK: - Ações
 
+    /// Botão "próximo" do teclado: pula para o campo seguinte e, no último,
+    /// envia o formulário.
     private func advance() {
         switch focusedField {
         case .name: focusedField = .email
@@ -185,6 +189,8 @@ struct AuthView: View {
         if focusedField == nil { submit() }
     }
 
+    /// Botão "Entrar"/"Criar conta": chama o cadastro ou o login e mostra o
+    /// erro, se houver.
     private func submit() {
         focusedField = nil
         withAnimation(.snappy) {
@@ -192,7 +198,9 @@ struct AuthView: View {
         }
     }
 
-    /// Returns an error message, or nil on success.
+    /// Cadastro: valida nome, e-mail, se o e-mail já existe, senha com 6+
+    /// caracteres e a confirmação. Se tudo estiver certo, cria a conta e já
+    /// entra. Devolve a mensagem de erro, ou nil quando dá certo.
     private func signUp() -> String? {
         let trimmedName = name.trimmedText
         let key = Account.key(for: email)
@@ -223,6 +231,8 @@ struct AuthView: View {
         return nil
     }
 
+    /// Login: procura a conta pelo e-mail e confere a senha. Devolve a
+    /// mensagem de erro, ou nil quando dá certo.
     private func signIn() -> String? {
         let key = Account.key(for: email)
 
@@ -231,8 +241,8 @@ struct AuthView: View {
         }
         guard let account = accounts.first(where: { $0.emailKey == key }),
               account.matches(password: password) else {
-            // Same message either way, so this can't be used to find out which
-            // emails have accounts.
+            // A mesma mensagem para e-mail inexistente e senha errada, para
+            // ninguém usar o login para descobrir quais e-mails têm conta.
             return String(localized: "E-mail ou senha incorretos.")
         }
 
@@ -240,6 +250,8 @@ struct AuthView: View {
         return nil
     }
 
+    /// Checagem simples de e-mail: tem algo antes do "@" e um domínio com
+    /// ponto depois dele.
     private func isValidEmail(_ candidate: String) -> Bool {
         guard let atIndex = candidate.firstIndex(of: "@"), atIndex != candidate.startIndex else { return false }
         let domain = candidate[candidate.index(after: atIndex)...]

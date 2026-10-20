@@ -93,11 +93,14 @@ struct PlayerDetailView: View {
         }
     }
 
+    /// Reduz a foto e salva no jogador.
     private func setPhoto(_ image: UIImage) {
         withAnimation { player.photoData = image.avatarJPEGData() }
     }
 
     @MainActor
+    /// Carrega a foto escolhida na galeria (isso leva um instante, por isso
+    /// é `async` e mostra o indicador de carregando), corta em quadrado e salva.
     private func loadFromGallery(_ item: PhotosPickerItem) async {
         isLoadingPhoto = true
         defer {

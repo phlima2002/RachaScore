@@ -53,6 +53,7 @@ struct RachaDetailView: View {
 
     // MARK: - Partidas
 
+    /// Aba Partidas: informações do racha, botão de nova partida e a lista.
     private var matchesTab: some View {
         List {
             Section {
@@ -117,6 +118,7 @@ struct RachaDetailView: View {
 
     // MARK: - Times
 
+    /// Aba Times: os jogadores de cada time (com foto) e o "Editar time".
     private var teamsTab: some View {
         List {
             ForEach(racha.orderedTeams) { team in
@@ -155,6 +157,7 @@ struct RachaDetailView: View {
     // MARK: - Estatísticas
 
     @ViewBuilder
+    /// Aba Estatísticas: aviso enquanto não há partida; depois, os números.
     private var statsTab: some View {
         if racha.matches.isEmpty {
             ContentUnavailableView(
@@ -167,6 +170,7 @@ struct RachaDetailView: View {
         }
     }
 
+    /// Apaga partidas arrastando a linha para o lado (os gols vão junto).
     private func deleteMatches(at offsets: IndexSet) {
         let ordered = racha.orderedMatches
         for index in offsets {
@@ -236,6 +240,8 @@ struct MatchScreen: View {
         }
     }
 
+    /// Encerra a partida: para o relógio, marca como encerrada e guarda o
+    /// motivo, o que faz o alerta aparecer. O `guard` evita encerrar duas vezes.
     private func encerrar(por motivo: FimDePartida) {
         guard !match.isFinished, fim == nil else { return }
         match.pauseTimer()
@@ -243,6 +249,7 @@ struct MatchScreen: View {
         fim = motivo
     }
 
+    /// Monta o texto do alerta com o placar e o motivo do fim.
     private func mensagem(para motivo: FimDePartida) -> String {
         let placar = "\(match.teamName(.home)) \(match.homeScore) — \(match.awayScore) \(match.teamName(.away))"
         switch motivo {
@@ -257,6 +264,8 @@ struct MatchScreen: View {
     }
 }
 
+/// Uma linha da lista de partidas: os dois times, o placar e o selo
+/// "AO VIVO" se ainda estiver rolando.
 private struct MatchRow: View {
     let match: Match
 

@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Rename a team, change its colour, and add or remove players — for when
-/// someone turns up late or leaves early.
+/// Editar um time: nome, cor e jogadores — para quando alguém chega
+/// atrasado ou vai embora mais cedo.
 struct TeamEditView: View {
     @Environment(\.modelContext) private var context
     @Bindable var team: Team
@@ -67,6 +67,7 @@ struct TeamEditView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// Adiciona o jogador digitado e deixa o campo pronto para o próximo.
     private func addPlayer() {
         let name = newPlayerName.trimmedText
         guard !name.isEmpty else { return }
@@ -77,12 +78,13 @@ struct TeamEditView: View {
         isAddFieldFocused = true
     }
 
+    /// Apaga jogadores arrastando a linha para o lado.
     private func deletePlayers(at offsets: IndexSet) {
         let ordered = team.orderedPlayers
         for index in offsets {
             let player = ordered[index]
-            // No cascade to lean on here (Player has no inverse arrays), so the
-            // goals pointing at this player are removed by hand.
+            // Aqui não há cascata automática (o jogador não guarda os
+            // próprios gols), então os gols dele são apagados à mão.
             if let racha = team.racha {
                 for goal in racha.goals(referencing: player) {
                     context.delete(goal)

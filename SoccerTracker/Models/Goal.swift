@@ -1,16 +1,18 @@
 import Foundation
 import SwiftData
 
-/// One goal in a match, with who scored it and who (optionally) assisted.
+/// Um gol de uma partida: quem fez, quem deu a assistência (opcional), o
+/// minuto e se foi gol contra.
 @Model
 final class Goal {
     var id: UUID = UUID()
 
-    /// Match minute. 0 means the minute wasn't recorded.
+    /// Minuto do gol. 0 significa que o minuto não foi anotado.
     var minute: Int = 0
     var isOwnGoal: Bool = false
 
-    /// Keeps the timeline stable when several goals share a minute.
+    /// Momento em que o gol foi registrado. Desempata a ordem quando dois
+    /// gols têm o mesmo minuto.
     var createdAt: Date = Date()
 
     var match: Match?
@@ -26,11 +28,13 @@ final class Goal {
         self.assister = assister
     }
 
-    /// The side the goal counts FOR. An own goal counts for the opponent.
+    /// Para qual lado o gol conta. Descobre o time de quem chutou e, se for
+    /// gol contra, entrega o gol para o adversário.
     var creditedSide: TeamSide? {
         guard let match, let team = scorer?.team, let side = match.side(of: team) else { return nil }
         return isOwnGoal ? side.opposite : side
     }
 
+    /// Texto do minuto para a tela: "12'" ou "—" quando não foi anotado.
     var minuteLabel: String { minute > 0 ? "\(minute)'" : "—" }
 }

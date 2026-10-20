@@ -1,13 +1,13 @@
 import Foundation
 import SwiftData
 
-/// A player, belonging to one team for the whole racha.
+/// Um jogador, que fica no mesmo time durante o racha inteiro.
 ///
-/// Deliberately has NO inverse relationships back to `Goal`.
-/// A model with two relationships to the same destination type (scorer and
-/// assister both point at Player) gets them mixed up by SwiftData, which
-/// silently corrupts any total read off those arrays. Everything is therefore
-/// counted from the one unambiguous chain: Racha → Match → Goal.
+/// De propósito, o jogador NÃO guarda a lista dos próprios gols. Num gol,
+/// autor e assistente apontam os dois para `Player`, e o SwiftData confunde
+/// duas relações para o mesmo tipo — os totais sairiam errados sem aviso.
+/// Por isso tudo é contado pelo único caminho sem ambiguidade:
+/// Racha → Partida → Gol.
 @Model
 final class Player: Identifiable {
     var id: UUID = UUID()
@@ -27,21 +27,24 @@ final class Player: Identifiable {
 
     var racha: Racha? { team?.racha }
 
-    // MARK: - Totals across the whole racha
+    // MARK: - Totais no racha inteiro
 
     var goalCount: Int { racha?.goals(scoredBy: self) ?? 0 }
     var ownGoalCount: Int { racha?.ownGoals(by: self) ?? 0 }
     var assistCount: Int { racha?.assists(by: self) ?? 0 }
-    // MARK: - Per-match
+    // MARK: - Em uma partida
 
+    /// Gols deste jogador numa partida (sem contar gol contra).
     func goals(in match: Match) -> Int {
         match.goals.filter { $0.scorer?.id == id && !$0.isOwnGoal }.count
     }
 
+    /// Gols contra deste jogador numa partida.
     func ownGoals(in match: Match) -> Int {
         match.goals.filter { $0.scorer?.id == id && $0.isOwnGoal }.count
     }
 
+    /// Assistências deste jogador numa partida.
     func assists(in match: Match) -> Int {
         match.goals.filter { $0.assister?.id == id }.count
     }

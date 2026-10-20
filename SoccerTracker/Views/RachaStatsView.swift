@@ -1,8 +1,9 @@
 import SwiftUI
 import SwiftData
 
-/// End-of-night stats for a kickabout: who scored, who set them up, and which
-/// team came out on top.
+/// Estatísticas do racha: resumo, destaques, classificação dos times,
+/// artilharia e assistências. Os cálculos ficam em `RachaStats.swift`; esta
+/// tela só mostra.
 struct RachaStatsView: View {
     @Bindable var racha: Racha
 
@@ -16,7 +17,7 @@ struct RachaStatsView: View {
         }
     }
 
-    // MARK: - Summary
+    // MARK: - Resumo
 
     private var summarySection: some View {
         Section {
@@ -31,6 +32,7 @@ struct RachaStatsView: View {
         }
     }
 
+    /// Um número grande com legenda embaixo (ex.: "4 / Gols").
     private func statTile(value: String, label: String) -> some View {
         VStack(spacing: 3) {
             Text(value)
@@ -42,7 +44,7 @@ struct RachaStatsView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Highlights
+    // MARK: - Destaques
 
     @ViewBuilder
     private var highlightsSection: some View {
@@ -83,6 +85,7 @@ struct RachaStatsView: View {
         }
     }
 
+    /// Uma linha de destaque: ícone, título ("Artilheiro"), nome e número.
     private func highlightRow(icon: String, tint: Color, title: String, name: String, detail: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
@@ -104,7 +107,7 @@ struct RachaStatsView: View {
         .padding(.vertical, 2)
     }
 
-    // MARK: - Team table
+    // MARK: - Classificação
 
     private var teamTableSection: some View {
         Section {
@@ -148,7 +151,7 @@ struct RachaStatsView: View {
         }
     }
 
-    // MARK: - Player lists
+    // MARK: - Listas de jogadores
 
     private var scorersSection: some View {
         Section("Artilharia") {
@@ -174,6 +177,7 @@ struct RachaStatsView: View {
         }
     }
 
+    /// Uma linha de ranking: posição, foto, nome, time e o número.
     private func playerRow(rank: Int, standing: PlayerStanding, value: String) -> some View {
         HStack(spacing: 12) {
             Text("\(rank)")

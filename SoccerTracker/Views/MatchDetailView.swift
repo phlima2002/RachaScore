@@ -1,7 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// A finished match: final score, goal timeline and who was on each side.
+/// Fim de jogo: placar final, horário, formato, gols e o que cada jogador
+/// fez. Dá para reabrir a partida para corrigir um gol errado.
 struct MatchDetailView: View {
     @Bindable var match: Match
 
@@ -52,6 +53,7 @@ struct MatchDetailView: View {
         }
     }
 
+    /// Os jogadores de um time, com quem fez mais gols primeiro.
     private func playerSection(_ side: TeamSide) -> some View {
         Section {
             let squad = match.squad(side).sorted { lhs, rhs in

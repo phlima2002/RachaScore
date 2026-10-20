@@ -33,6 +33,7 @@ struct PlayerAvatar: View {
 }
 
 extension String {
+    /// Iniciais de um nome, para o avatar sem foto.
     /// "João Pedro Silva" → "JS"; "Bia" → "B".
     var initials: String {
         let parts = split(separator: " ").filter { !$0.isEmpty }

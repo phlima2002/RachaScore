@@ -16,6 +16,7 @@ struct CameraPicker: UIViewControllerRepresentable {
         UIImagePickerController.isSourceTypeAvailable(.camera)
     }
 
+    /// Cria e configura a câmera do UIKit.
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
         picker.sourceType = .camera
@@ -29,6 +30,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 
     func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
 
+    /// O "coordenador" recebe os avisos da câmera (foto tirada ou cancelado).
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
@@ -36,6 +38,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 
         init(_ parent: CameraPicker) { self.parent = parent }
 
+        /// Foto tirada: pega a versão recortada (ou a original) e devolve.
         func imagePickerController(
             _ picker: UIImagePickerController,
             didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
@@ -45,6 +48,7 @@ struct CameraPicker: UIViewControllerRepresentable {
             parent.dismiss()
         }
 
+        /// A pessoa cancelou: só fecha a câmera.
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             parent.dismiss()
         }

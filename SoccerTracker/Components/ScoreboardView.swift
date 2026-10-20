@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The big home–away scoreline at the top of a match screen.
+/// O placar grande no topo da tela da partida: mandante, gols, visitante e
+/// uma linha de situação ("Ao vivo", "Deu o tempo", "Fim de jogo").
 struct ScoreboardView: View {
     let match: Match
 
@@ -42,6 +43,7 @@ struct ScoreboardView: View {
         .animation(.snappy, value: match.awayScore)
     }
 
+    /// Decide o ícone, o texto e a cor da linha de situação.
     private var status: (icon: String, text: String, color: Color) {
         if match.isFinished {
             return ("flag.checkered", String(localized: "Fim de jogo"), .secondary)
@@ -58,6 +60,7 @@ struct ScoreboardView: View {
         return ("dot.radiowaves.left.and.right", String(localized: "Ao vivo"), .green)
     }
 
+    /// A coluna de um time: bolinha da cor e nome.
     private func teamColumn(_ side: TeamSide) -> some View {
         VStack(spacing: 5) {
             TeamDot(team: match.team(side), size: 9)

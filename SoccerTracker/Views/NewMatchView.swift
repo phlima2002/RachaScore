@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Starting a match inside a kickabout is just picking the two teams — the
-/// squads and the rules already come from the kickabout.
+/// Nova partida: basta escolher os dois times. Os jogadores e as regras já
+/// vêm do racha (mas as regras podem ser mudadas só para esta partida).
 struct NewMatchView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -15,6 +15,7 @@ struct NewMatchView: View {
     @State private var goalLimit: Int
     @State private var lengthMinutes: Int
 
+    /// Começa com as regras do racha já preenchidas.
     init(racha: Racha, onCreate: @escaping (Match) -> Void) {
         self.racha = racha
         self.onCreate = onCreate
@@ -22,6 +23,7 @@ struct NewMatchView: View {
         _lengthMinutes = State(initialValue: racha.lengthMinutes)
     }
 
+    /// Só deixa começar com dois times escolhidos e diferentes.
     private var canStart: Bool {
         guard let homeTeam, let awayTeam else { return false }
         return homeTeam.id != awayTeam.id
@@ -67,6 +69,8 @@ struct NewMatchView: View {
         }
     }
 
+    /// Lista de times para escolher um lado. O time já escolhido do outro
+    /// lado fica apagado e não pode ser tocado.
     private func teamSection(title: String, selection: Binding<Team?>, other: Team?) -> some View {
         Section(title) {
             ForEach(racha.orderedTeams) { team in
@@ -97,6 +101,7 @@ struct NewMatchView: View {
         }
     }
 
+    /// Já deixa marcados os dois primeiros times, para agilizar.
     private func preselectTeams() {
         guard homeTeam == nil, awayTeam == nil else { return }
         let teams = racha.orderedTeams
@@ -104,6 +109,7 @@ struct NewMatchView: View {
         awayTeam = teams.dropFirst().first
     }
 
+    /// Cria a partida, coloca dentro do racha e abre a tela dela.
     private func start() {
         guard let homeTeam, let awayTeam else { return }
         let match = Match(

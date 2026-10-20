@@ -1,11 +1,14 @@
 import SwiftUI
 import SwiftData
 
+/// Ponto de partida do app: é o primeiro código que roda ao abrir.
 @main
 struct SoccerTrackerApp: App {
     private let container: ModelContainer
+    /// Quem está logado; é repassada para todas as telas pelo `.environment`.
     @State private var session = AuthSession()
 
+    /// Inicialização do banco de dados SwiftData com os 6 tipos de dados.
     init() {
         let schema = Schema([
             Account.self,
@@ -21,9 +24,10 @@ struct SoccerTrackerApp: App {
             container = try ModelContainer(for: schema, configurations: configuration)
         } catch {
             #if DEBUG
-            // The store on disk predates a model change and can't be migrated.
-            // During development that's expected — start from a clean store
-            // rather than crashing on launch. Never do this in a shipped build.
+            // O banco salvo é de uma versão antiga do modelo e não dá para
+            // converter. Durante o desenvolvimento isso é esperado: apaga e
+            // começa um banco limpo em vez de travar ao abrir. Isso só roda no
+            // modo DEBUG — nunca numa versão publicada.
             SoccerTrackerApp.deleteStore(at: configuration.url)
             do {
                 container = try ModelContainer(for: schema, configurations: configuration)
@@ -36,6 +40,8 @@ struct SoccerTrackerApp: App {
         }
     }
 
+    /// A janela do app: abre a `RootView` com a sessão, o português nas
+    /// datas e o banco de dados disponíveis para todas as telas.
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -45,6 +51,7 @@ struct SoccerTrackerApp: App {
         .modelContainer(container)
     }
 
+    /// Apaga os arquivos do banco (o principal e os dois auxiliares do SQLite).
     private static func deleteStore(at url: URL) {
         let manager = FileManager.default
         for path in [url.path, url.path + "-shm", url.path + "-wal"] {

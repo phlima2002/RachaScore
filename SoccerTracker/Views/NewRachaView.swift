@@ -1,11 +1,14 @@
 import SwiftUI
 import SwiftData
 
+/// Rascunho de um jogador enquanto o racha ainda está sendo montado.
+/// Só vira um `Player` de verdade quando a pessoa toca em "Criar".
 struct DraftPlayer: Identifiable, Equatable {
     let id = UUID()
     var name: String
 }
 
+/// Rascunho de um time (mesma ideia do `DraftPlayer`).
 struct DraftTeam: Identifiable {
     let id = UUID()
     var name: String
@@ -13,8 +16,8 @@ struct DraftTeam: Identifiable {
     var players: [DraftPlayer] = []
 }
 
-/// Set up a kickabout: name it, choose the rules, and build the teams that will
-/// play every match of the night.
+/// Criar um racha: nome, local, regras e os times que vão jogar todas as
+/// partidas da noite.
 struct NewRachaView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -32,6 +35,7 @@ struct NewRachaView: View {
         DraftTeam(name: "", colorIndex: 1)
     ]
 
+    /// O último racha desta conta, para oferecer "reaproveitar os times".
     private var lastRacha: Racha? {
         previousRachas.first { $0.ownerID == ownerID }
     }
@@ -40,6 +44,7 @@ struct NewRachaView: View {
         teams.filter { !$0.name.trimmedText.isEmpty }.count
     }
 
+    /// Só deixa criar com nome e pelo menos dois times com nome.
     private var canCreate: Bool {
         !name.trimmedText.isEmpty && namedTeamCount >= 2
     }
@@ -117,16 +122,19 @@ struct NewRachaView: View {
         }
     }
 
-    // MARK: - Actions
+    // MARK: - Ações
 
+    /// Adiciona um time vazio, já com a próxima cor da lista.
     private func addTeam() {
         teams.append(DraftTeam(name: "", colorIndex: teams.count % TeamPalette.colors.count))
     }
 
+    /// Remove um time do rascunho.
     private func remove(_ team: DraftTeam) {
         teams.removeAll { $0.id == team.id }
     }
 
+    /// Copia local, regras, times e jogadores do último racha para o rascunho.
     private func reuseTeams(from racha: Racha) {
         venue = racha.venue
         goalLimit = racha.goalLimit
@@ -140,6 +148,9 @@ struct NewRachaView: View {
         }
     }
 
+    /// Transforma o rascunho em dados de verdade: cria o `Racha`, os `Team`
+    /// e os `Player` no banco (pulando times e jogadores sem nome), depois
+    /// fecha a folha e abre o racha novo.
     private func create() {
         let racha = Racha(
             name: name.trimmedText,
@@ -167,8 +178,9 @@ struct NewRachaView: View {
     }
 }
 
-// MARK: - One team's section in the setup form
+// MARK: - Seção de um time no formulário
 
+/// O bloco de um time no formulário: nome, cor e jogadores.
 private struct TeamDraftSection: View {
     @Binding var team: DraftTeam
     let index: Int
@@ -243,6 +255,7 @@ private struct TeamDraftSection: View {
 }
 
 extension String {
+    /// O texto sem espaços e quebras de linha nas pontas.
     var trimmedText: String {
         trimmingCharacters(in: .whitespacesAndNewlines)
     }

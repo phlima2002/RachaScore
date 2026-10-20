@@ -1,13 +1,13 @@
 import SwiftUI
 import SwiftData
 
-/// Records one goal: who scored, who assisted, and optionally the minute.
+/// Registra um gol: quem fez, quem deu a assistência e, se quiser, o minuto.
 struct GoalEntrySheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
     let match: Match
-    /// The side the goal counts FOR.
+    /// O lado para o qual o gol vai contar.
     let side: TeamSide
 
     @State private var scorer: Player?
@@ -16,10 +16,13 @@ struct GoalEntrySheet: View {
     @State private var recordMinute = false
     @State private var minute = 1
 
+    /// Quem pode ter feito o gol: o próprio time, ou o adversário quando é
+    /// gol contra.
     private var scorerCandidates: [Player] {
         match.squad(isOwnGoal ? side.opposite : side)
     }
 
+    /// Quem pode ter dado a assistência: o time do gol, menos o autor.
     private var assistCandidates: [Player] {
         match.squad(side).filter { $0.id != scorer?.id }
     }
@@ -99,6 +102,7 @@ struct GoalEntrySheet: View {
         }
     }
 
+    /// Uma linha que se marca com ✓ ao tocar (como um botão de opção).
     private func selectionRow(name: String, player: Player? = nil, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
@@ -119,6 +123,8 @@ struct GoalEntrySheet: View {
         .buttonStyle(.plain)
     }
 
+    /// Salva o gol: cria o `Goal`, liga autor, assistente e partida e fecha
+    /// a folha. O placar se atualiza sozinho, porque é calculado pelos gols.
     private func save() {
         guard let scorer else { return }
         let goal = Goal(
