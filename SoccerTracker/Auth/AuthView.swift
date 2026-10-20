@@ -31,7 +31,7 @@ struct AuthView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 26) {
+            VStack(spacing: Espaco.xl) {
                 header
 
                 VStack(spacing: 0) {
@@ -45,7 +45,7 @@ struct AuthView: View {
                             keyboard: .default,
                             submit: .next
                         )
-                        Divider().padding(.leading, 16)
+                        Divider().padding(.leading, Espaco.l)
                     }
 
                     field(
@@ -57,7 +57,7 @@ struct AuthView: View {
                         keyboard: .emailAddress,
                         submit: .next
                     )
-                    Divider().padding(.leading, 16)
+                    Divider().padding(.leading, Espaco.l)
 
                     secureField(
                         title: String(localized: "Senha"),
@@ -69,7 +69,7 @@ struct AuthView: View {
                     )
 
                     if isSignUp {
-                        Divider().padding(.leading, 16)
+                        Divider().padding(.leading, Espaco.l)
                         secureField(
                             title: String(localized: "Confirmar senha"),
                             placeholder: String(localized: "Repita a senha"),
@@ -111,16 +111,20 @@ struct AuthView: View {
                     }
                 } label: {
                     Text(isSignUp ? "Já tem conta? Entrar" : "Ainda não tem conta? Criar")
-                        .font(.footnote)
+                        .font(.footnote.weight(.semibold))
+                        // Área de toque mínima de 44 pt, mesmo sendo um link
+                        // de texto pequeno.
+                        .frame(minWidth: areaMinimaDeToque, minHeight: areaMinimaDeToque)
+                        .contentShape(Rectangle())
                 }
 
                 Text("Sua conta fica só neste celular. Nada é enviado para lugar nenhum.")
                     .font(.caption2)
                     .foregroundStyle(Color.textoSecundario)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 4)
+                    .padding(.top, Espaco.xs)
             }
-            .padding(20)
+            .padding(Espaco.xl)
             .frame(maxWidth: 460)
             .frame(maxWidth: .infinity)
         }
@@ -135,19 +139,19 @@ struct AuthView: View {
     // MARK: - Partes da tela
 
     private var header: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Espaco.m) {
             Image(systemName: "soccerball")
                 .font(.system(size: 46))
                 .foregroundStyle(.tint)
-            Text("Racha")
+            Text("RachaScore")
                 .font(.largeTitle.weight(.bold))
             Text(isSignUp ? "Crie uma conta para guardar seus rachas." : "Entre para ver seus rachas.")
                 .font(.subheadline)
                 .foregroundStyle(Color.textoSecundario)
                 .multilineTextAlignment(.center)
         }
-        .padding(.top, 30)
-        .padding(.bottom, 4)
+        .padding(.top, Espaco.xxl)
+        .padding(.bottom, Espaco.xs)
     }
 
     /// Um campo de texto comum (nome ou e-mail), já com o teclado certo.

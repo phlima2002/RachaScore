@@ -218,9 +218,14 @@ private struct TeamDraftSection: View {
                         .submitLabel(.next)
                         .onSubmit(addPlayer)
                     if !newPlayerName.trimmedText.isEmpty {
-                        Button("Adicionar", action: addPlayer)
-                            .buttonStyle(.borderless)
-                            .frame(minHeight: areaMinimaDeToque)
+                        Button(action: addPlayer) {
+                            // A área de 44 pt fica dentro do botão: num botão sem
+                            // borda, só o rótulo recebe o toque.
+                            Text("Adicionar")
+                                .frame(minWidth: areaMinimaDeToque, minHeight: areaMinimaDeToque)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
                     }
                 }
             }

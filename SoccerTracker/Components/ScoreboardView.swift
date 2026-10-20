@@ -6,8 +6,8 @@ struct ScoreboardView: View {
     let match: Match
 
     var body: some View {
-        VStack(spacing: 12) {
-            HStack(alignment: .center, spacing: 8) {
+        VStack(spacing: Espaco.m) {
+            HStack(alignment: .center, spacing: Espaco.s) {
                 teamColumn(.home)
 
                 Text("\(match.homeScore)")
@@ -27,7 +27,7 @@ struct ScoreboardView: View {
                 teamColumn(.away)
             }
 
-            HStack(spacing: 6) {
+            HStack(spacing: Espaco.s) {
                 Image(systemName: status.icon)
                 Text(status.text)
             }
@@ -36,8 +36,8 @@ struct ScoreboardView: View {
             .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 18)
-        .padding(.horizontal, 10)
+        .padding(.vertical, Espaco.l)
+        .padding(.horizontal, Espaco.m)
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         // VoiceOver: lê o placar inteiro de uma vez, dizendo de quem é cada
         // número, em vez de "2", "traço", "0" soltos.
@@ -66,7 +66,7 @@ struct ScoreboardView: View {
 
     /// A coluna de um time: bolinha da cor e nome.
     private func teamColumn(_ side: TeamSide) -> some View {
-        VStack(spacing: 5) {
+        VStack(spacing: Espaco.xs) {
             TeamDot(team: match.team(side), size: 9)
             Text(match.teamName(side))
                 .font(.subheadline.weight(.semibold))

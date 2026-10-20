@@ -57,8 +57,8 @@ struct RachaDetailView: View {
     private var matchesTab: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: Espaco.s) {
+                    HStack(spacing: Espaco.m) {
                         Label(racha.date.appFormatted(), systemImage: "calendar")
                         if !racha.venue.isEmpty {
                             Label(racha.venue, systemImage: "mappin.and.ellipse")
@@ -71,14 +71,14 @@ struct RachaDetailView: View {
                         .font(.caption)
                         .foregroundStyle(Color.textoSecundario)
 
-                    HStack(spacing: 14) {
+                    HStack(spacing: Espaco.l) {
                         ForEach(racha.orderedTeams) { team in
                             TeamBadge(team: team, font: .caption.weight(.medium))
                         }
                     }
-                    .padding(.top, 2)
+                    .padding(.top, Espaco.xxs)
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, Espaco.xs)
             }
 
             Section {
@@ -286,16 +286,16 @@ private struct MatchRow: View {
     let match: Match
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 7) {
+        HStack(spacing: Espaco.m) {
+            VStack(alignment: .leading, spacing: Espaco.xs) {
+                HStack(spacing: Espaco.s) {
                     TeamDot(team: match.homeTeam, size: 8)
                     Text(match.teamName(.home)).lineLimit(1)
                     Spacer(minLength: 6)
                     Text("\(match.homeScore)")
                         .font(.body.weight(.semibold).monospacedDigit())
                 }
-                HStack(spacing: 7) {
+                HStack(spacing: Espaco.s) {
                     TeamDot(team: match.awayTeam, size: 8)
                     Text(match.teamName(.away)).lineLimit(1)
                     Spacer(minLength: 6)
@@ -307,12 +307,12 @@ private struct MatchRow: View {
             if !match.isFinished {
                 Text("AO VIVO")
                     .font(.caption2.weight(.bold))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, Espaco.s)
+                    .padding(.vertical, Espaco.xxs)
                     .background(Color.destaque.opacity(0.12), in: Capsule())
                     .foregroundStyle(Color.destaque)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Espaco.xxs)
     }
 }

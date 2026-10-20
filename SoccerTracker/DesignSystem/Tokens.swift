@@ -48,6 +48,8 @@ extension UIColor {
 
 /// Escala de espaçamentos do grid de 4 pt.
 enum Espaco {
+    /// Meio-passo, só para ajustes finos (selos e linhas de texto coladas).
+    static let xxs: CGFloat = 2
     static let xs: CGFloat = 4
     static let s: CGFloat = 8
     static let m: CGFloat = 12
@@ -229,25 +231,42 @@ struct CampoRotulado: View {
     @Binding var texto: String
     var exemplo: String = ""
 
+    /// Estado "em foco": o rótulo fica verde e aparece uma barra verde à
+    /// esquerda, igual aos campos do login.
+    @FocusState private var emFoco: Bool
+
     var body: some View {
         VStack(alignment: .leading, spacing: Espaco.xs) {
-            RotuloDeCampo(rotulo)
+            RotuloDeCampo(rotulo, emFoco: emFoco)
             TextField(rotulo, text: $texto, prompt: Text(exemplo))
+                .focused($emFoco)
                 .frame(minHeight: 28)
         }
         .padding(.vertical, Espaco.xs)
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(Color.destaque)
+                .frame(width: 3)
+                .offset(x: -Espaco.l)   // encosta na borda da linha do formulário
+                .opacity(emFoco ? 1 : 0)
+        }
+        .animation(.snappy(duration: 0.15), value: emFoco)
     }
 }
 
 /// O texto do rótulo, no estilo usado em todos os campos.
 struct RotuloDeCampo: View {
     let texto: String
-    init(_ texto: String) { self.texto = texto }
+    var emFoco = false
+    init(_ texto: String, emFoco: Bool = false) {
+        self.texto = texto
+        self.emFoco = emFoco
+    }
 
     var body: some View {
         Text(texto)
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(Color.textoSecundario)
+            .foregroundStyle(emFoco ? Color.destaque : Color.textoSecundario)
             .accessibilityHidden(true) // o campo já anuncia o próprio rótulo
     }
 }

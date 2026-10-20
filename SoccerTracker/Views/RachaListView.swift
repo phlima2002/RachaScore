@@ -142,7 +142,7 @@ private struct RachaRow: View {
     let racha: Racha
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Espaco.s) {
             HStack {
                 Text(racha.name)
                     .font(.headline)
@@ -152,7 +152,7 @@ private struct RachaRow: View {
                     .foregroundStyle(Color.textoSecundario)
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: Espaco.s) {
                 ForEach(racha.orderedTeams) { team in
                     TeamDot(team: team, size: 8)
                 }
@@ -162,14 +162,14 @@ private struct RachaRow: View {
                 if racha.liveMatch != nil {
                     Text("AO VIVO")
                         .font(.caption2.weight(.bold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, Espaco.s)
+                        .padding(.vertical, Espaco.xxs)
                         .background(Color.destaque.opacity(0.12), in: Capsule())
                         .foregroundStyle(Color.destaque)
                 }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Espaco.xs)
     }
 
     private var matchSummary: String {

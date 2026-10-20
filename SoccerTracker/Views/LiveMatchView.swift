@@ -19,21 +19,21 @@ struct LiveMatchView: View {
         List {
             Section {
                 ScoreboardView(match: match)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                    .listRowInsets(EdgeInsets(top: Espaco.s, leading: Espaco.s, bottom: Espaco.s, trailing: Espaco.s))
                     .listRowBackground(Color.clear)
             }
 
             Section {
                 MatchTimerView(match: match)
-                    .listRowInsets(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: Espaco.l, leading: Espaco.l, bottom: Espaco.l, trailing: Espaco.l))
             }
 
             Section {
-                HStack(spacing: 12) {
+                HStack(spacing: Espaco.m) {
                     goalButton(for: .home)
                     goalButton(for: .away)
                 }
-                .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+                .listRowInsets(EdgeInsets(top: Espaco.m, leading: Espaco.m, bottom: Espaco.m, trailing: Espaco.m))
 
                 if let last = match.timeline.last {
                     Button(role: .destructive) {
@@ -113,12 +113,12 @@ struct LiveMatchView: View {
         Button {
             goalEntrySide = side
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: Espaco.xs) {
                 Image(systemName: "soccerball")
                     .font(.title3)
                 Text("Gol")
                     .font(.subheadline.weight(.semibold))
-                HStack(spacing: 5) {
+                HStack(spacing: Espaco.xs) {
                     TeamDot(team: match.team(side), size: 7)
                     Text(match.teamName(side))
                         .font(.caption)
@@ -127,7 +127,7 @@ struct LiveMatchView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+            .padding(.vertical, Espaco.m)
         }
         .buttonStyle(.bordered)
         .disabled(match.squad(side).isEmpty)

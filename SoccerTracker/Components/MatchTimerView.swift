@@ -25,7 +25,7 @@ struct MatchTimerView: View {
         let remaining = match.remainingSeconds
         let timeUp = match.isTimeUp
 
-        return VStack(spacing: 10) {
+        return VStack(spacing: Espaco.m) {
             Text(Self.clock(remaining))
                 .font(.system(size: 42, weight: .semibold, design: .rounded))
                 .monospacedDigit()
@@ -42,7 +42,7 @@ struct MatchTimerView: View {
                     .foregroundStyle(Color.textoSecundario)
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: Espaco.m) {
                 Button {
                     if match.isTimerRunning {
                         match.pauseTimer()

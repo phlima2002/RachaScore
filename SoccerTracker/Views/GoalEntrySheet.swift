@@ -68,7 +68,7 @@ struct GoalEntrySheet: View {
                 Section {
                     Toggle("Anotar o minuto", isOn: $recordMinute)
                     if recordMinute {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Espaco.s) {
                             Text("Minuto")
                             Spacer(minLength: 8)
                             TextField("0", value: $minute, format: .number)
@@ -105,7 +105,7 @@ struct GoalEntrySheet: View {
     /// Uma linha que se marca com ✓ ao tocar (como um botão de opção).
     private func selectionRow(name: String, player: Player? = nil, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
+            HStack(spacing: Espaco.m) {
                 if let player {
                     PlayerAvatar(player: player, size: 28)
                 }

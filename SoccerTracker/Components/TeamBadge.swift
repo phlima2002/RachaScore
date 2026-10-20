@@ -24,7 +24,7 @@ struct TeamBadge: View {
     var font: Font = .body
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: Espaco.s) {
             TeamColorCircle(color: team?.color ?? Color.secondary, size: 10)
             Text(team?.name ?? "—")
                 .font(font)

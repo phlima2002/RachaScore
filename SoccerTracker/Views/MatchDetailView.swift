@@ -10,7 +10,7 @@ struct MatchDetailView: View {
         List {
             Section {
                 ScoreboardView(match: match)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                    .listRowInsets(EdgeInsets(top: Espaco.s, leading: Espaco.s, bottom: Espaco.s, trailing: Espaco.s))
                     .listRowBackground(Color.clear)
             }
 
@@ -78,7 +78,7 @@ struct MatchDetailView: View {
                                 .foregroundStyle(Color.textoSecundario)
                         }
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, Espaco.xxs)
                 }
             }
         } header: {

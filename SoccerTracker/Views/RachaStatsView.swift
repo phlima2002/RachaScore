@@ -28,13 +28,13 @@ struct RachaStatsView: View {
                 Divider()
                 statTile(value: "\(racha.allPlayers.count)", label: String(localized: "Jogadores"))
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, Espaco.xs)
         }
     }
 
     /// Um número grande com legenda embaixo (ex.: "4 / Gols").
     private func statTile(value: String, label: String) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: Espaco.xs) {
             Text(value)
                 .font(.title2.weight(.bold).monospacedDigit())
             Text(label)
@@ -87,12 +87,12 @@ struct RachaStatsView: View {
 
     /// Uma linha de destaque: ícone, título ("Artilheiro"), nome e número.
     private func highlightRow(icon: String, tint: Color, title: String, name: String, detail: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Espaco.m) {
             Image(systemName: icon)
                 .font(.body)
                 .foregroundStyle(tint)
                 .frame(width: 26)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Espaco.xxs) {
                 Text(title)
                     .font(.caption)
                     .foregroundStyle(Color.textoSecundario)
@@ -104,7 +104,7 @@ struct RachaStatsView: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.textoSecundario)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Espaco.xxs)
     }
 
     // MARK: - Classificação
@@ -183,7 +183,7 @@ struct RachaStatsView: View {
 
     /// Uma linha de ranking: posição, foto, nome, time e o número.
     private func playerRow(rank: Int, standing: PlayerStanding, value: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Espaco.m) {
             Text("\(rank)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Color.textoSecundario)
@@ -191,9 +191,9 @@ struct RachaStatsView: View {
 
             PlayerAvatar(player: standing.player, size: 32)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Espaco.xxs) {
                 Text(standing.player.name)
-                HStack(spacing: 5) {
+                HStack(spacing: Espaco.xs) {
                     TeamDot(team: standing.player.team, size: 7)
                     Text(standing.teamName)
                         .font(.caption)
@@ -206,6 +206,6 @@ struct RachaStatsView: View {
             Text(value)
                 .font(.body.weight(.semibold).monospacedDigit())
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Espaco.xxs)
     }
 }

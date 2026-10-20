@@ -23,7 +23,7 @@ struct PlayerDetailView: View {
     var body: some View {
         Form {
             Section {
-                VStack(spacing: 14) {
+                VStack(spacing: Espaco.l) {
                     PlayerAvatar(player: player, size: 120)
                         .overlay {
                             if isLoadingPhoto {
@@ -33,7 +33,7 @@ struct PlayerDetailView: View {
                             }
                         }
 
-                    HStack(spacing: 10) {
+                    HStack(spacing: Espaco.m) {
                         Button {
                             Task { await abrirCamera() }
                         } label: {
@@ -51,17 +51,21 @@ struct PlayerDetailView: View {
                     .controlSize(.large)
 
                     if player.photoData != nil {
-                        Button("Remover foto", role: .destructive) {
+                        Button(role: .destructive) {
                             withAnimation { player.photoData = nil }
                             aviso = .sucesso(String(localized: "Foto removida"))
+                        } label: {
+                            Text("Remover foto")
+                                .padding(.horizontal, Espaco.m)
+                                .frame(minHeight: areaMinimaDeToque)
+                                .contentShape(Rectangle())
                         }
                         .font(.subheadline)
                         .buttonStyle(.borderless)
-                        .frame(minHeight: areaMinimaDeToque)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .padding(.vertical, Espaco.s)
                 .listRowBackground(Color.clear)
             } footer: {
                 if !CameraPicker.isAvailable {
