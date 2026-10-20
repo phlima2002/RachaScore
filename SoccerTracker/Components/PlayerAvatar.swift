@@ -15,7 +15,7 @@ struct PlayerAvatar: View {
                     .scaledToFill()
             } else {
                 ZStack {
-                    Circle().fill((player.team?.color ?? .gray).gradient)
+                    Circle().fill(player.team?.color ?? Color(UIColor(hex: 0x636366)))
                     Text(player.name.initials)
                         .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)

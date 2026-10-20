@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Uma linha da lista de gols: minuto, autor, selo "GC" no gol contra,
+/// Uma linha da lista de gols: minuto, autor, selo "Gol contra",
 /// assistência e a cor do time que ganhou o gol.
 struct GoalTimelineRow: View {
     let goal: Goal
@@ -10,29 +10,29 @@ struct GoalTimelineRow: View {
         HStack(spacing: 12) {
             Text(goal.minuteLabel)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textoSecundario)
                 .frame(width: 42, alignment: .leading)
 
             Image(systemName: "soccerball")
-                .foregroundStyle(goal.isOwnGoal ? Color.red : Color.primary)
+                .foregroundStyle(goal.isOwnGoal ? Color.erro : Color.primary)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(goal.scorer?.name ?? String(localized: "Desconhecido"))
                         .font(.body.weight(.medium))
                     if goal.isOwnGoal {
-                        Text("GC")
+                        Text("Gol contra")
                             .font(.caption2.weight(.bold))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
-                            .background(Color.red.opacity(0.18), in: Capsule())
-                            .foregroundStyle(.red)
+                            .background(Color.erro.opacity(0.12), in: Capsule())
+                            .foregroundStyle(Color.erro)
                     }
                 }
                 if let assister = goal.assister {
                     Text("assistência: \(assister.name)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textoSecundario)
                 }
             }
 

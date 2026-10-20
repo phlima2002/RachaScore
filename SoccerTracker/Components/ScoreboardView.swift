@@ -17,7 +17,7 @@ struct ScoreboardView: View {
 
                 Text("–")
                     .font(.system(size: 26, weight: .light, design: .rounded))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
 
                 Text("\(match.awayScore)")
                     .font(.system(size: 40, weight: .bold, design: .rounded))
@@ -39,6 +39,10 @@ struct ScoreboardView: View {
         .padding(.vertical, 18)
         .padding(.horizontal, 10)
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        // VoiceOver: lê o placar inteiro de uma vez, dizendo de quem é cada
+        // número, em vez de "2", "traço", "0" soltos.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(match.teamName(.home)) \(match.homeScore), \(match.teamName(.away)) \(match.awayScore). \(status.text)")
         .animation(.snappy, value: match.homeScore)
         .animation(.snappy, value: match.awayScore)
     }
@@ -46,18 +50,18 @@ struct ScoreboardView: View {
     /// Decide o ícone, o texto e a cor da linha de situação.
     private var status: (icon: String, text: String, color: Color) {
         if match.isFinished {
-            return ("flag.checkered", String(localized: "Fim de jogo"), .secondary)
+            return ("flag.checkered", String(localized: "Fim de jogo"), Color.textoSecundario)
         }
         if let winner = match.capWinner {
-            return ("trophy.fill", String(localized: "Acabou — \(match.teamName(winner)) venceu"), .orange)
+            return ("trophy.fill", String(localized: "Acabou — \(match.teamName(winner)) venceu"), Color.atencao)
         }
         if match.isGoalLimitReached {
-            return ("trophy.fill", String(localized: "Chegou nos \(match.goalLimit) gols"), .orange)
+            return ("trophy.fill", String(localized: "Chegou nos \(match.goalLimit) gols"), Color.atencao)
         }
         if match.isTimeUp {
-            return ("timer", String(localized: "Deu o tempo"), .red)
+            return ("timer", String(localized: "Deu o tempo"), Color.erro)
         }
-        return ("dot.radiowaves.left.and.right", String(localized: "Ao vivo"), .green)
+        return ("dot.radiowaves.left.and.right", String(localized: "Ao vivo"), Color.destaque)
     }
 
     /// A coluna de um time: bolinha da cor e nome.

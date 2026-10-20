@@ -32,8 +32,8 @@ struct NewMatchView: View {
     var body: some View {
         NavigationStack {
             Form {
-                teamSection(title: String(localized: "Mandante"), selection: $homeTeam, other: awayTeam)
-                teamSection(title: String(localized: "Visitante"), selection: $awayTeam, other: homeTeam)
+                teamSection(title: String(localized: "Time 1"), selection: $homeTeam, other: awayTeam)
+                teamSection(title: String(localized: "Time 2"), selection: $awayTeam, other: homeTeam)
 
                 Section {
                     Picker("Gols", selection: $goalLimit) {
@@ -84,7 +84,7 @@ struct NewMatchView: View {
                         if team.players.isEmpty {
                             Text("sem jogadores")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.textoSecundario)
                         }
                         if selection.wrappedValue?.id == team.id {
                             Image(systemName: "checkmark")

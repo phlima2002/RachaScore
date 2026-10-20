@@ -53,9 +53,9 @@ struct NewRachaView: View {
         NavigationStack {
             Form {
                 Section("Racha") {
-                    TextField("Nome (ex: Racha de quinta)", text: $name)
+                    CampoRotulado(rotulo: String(localized: "Nome do racha"), texto: $name, exemplo: String(localized: "Racha de quinta"))
                         .textInputAutocapitalization(.sentences)
-                    TextField("Local (opcional)", text: $venue)
+                    CampoRotulado(rotulo: String(localized: "Local (opcional)"), texto: $venue, exemplo: String(localized: "Arena Society"))
                         .textInputAutocapitalization(.words)
                 }
 
@@ -192,23 +192,13 @@ private struct TeamDraftSection: View {
 
     var body: some View {
         Section {
-            HStack(spacing: 10) {
-                TeamColorCircle(color: TeamPalette.color(team.colorIndex), size: 16)
-                TextField("Nome do time", text: $team.name)
-                    .textInputAutocapitalization(.words)
-            }
+            CampoRotulado(rotulo: String(localized: "Nome do time"), texto: $team.name, exemplo: String(localized: "Coletes"))
+                .textInputAutocapitalization(.words)
 
-            HStack(spacing: 12) {
-                ForEach(Array(TeamPalette.colors.enumerated()), id: \.offset) { offset, color in
-                    TeamColorCircle(color: color, size: 22)
-                        .overlay {
-                            Circle()
-                                .strokeBorder(Color.primary, lineWidth: team.colorIndex == offset ? 2.5 : 0)
-                        }
-                        .onTapGesture { team.colorIndex = offset }
-                }
+            VStack(alignment: .leading, spacing: Espaco.xs) {
+                RotuloDeCampo(String(localized: "Cor da camisa"))
+                SeletorDeCor(selecionada: $team.colorIndex)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
             ForEach($team.players) { $player in
                 TextField("Nome do jogador", text: $player.name)
@@ -216,17 +206,22 @@ private struct TeamDraftSection: View {
             }
             .onDelete { team.players.remove(atOffsets: $0) }
 
-            HStack {
-                Image(systemName: "person.badge.plus")
-                    .foregroundStyle(.secondary)
-                TextField("Adicionar jogador", text: $newPlayerName)
-                    .textInputAutocapitalization(.words)
-                    .focused($isAddFieldFocused)
-                    .submitLabel(.next)
-                    .onSubmit(addPlayer)
-                if !newPlayerName.trimmedText.isEmpty {
-                    Button("Adicionar", action: addPlayer)
-                        .buttonStyle(.borderless)
+            VStack(alignment: .leading, spacing: Espaco.xs) {
+                RotuloDeCampo(String(localized: "Novo jogador"))
+                HStack {
+                    Image(systemName: "person.badge.plus")
+                        .foregroundStyle(Color.textoSecundario)
+                        .accessibilityHidden(true)
+                    TextField("Novo jogador", text: $newPlayerName, prompt: Text("Nome e toque em Adicionar"))
+                        .textInputAutocapitalization(.words)
+                        .focused($isAddFieldFocused)
+                        .submitLabel(.next)
+                        .onSubmit(addPlayer)
+                    if !newPlayerName.trimmedText.isEmpty {
+                        Button("Adicionar", action: addPlayer)
+                            .buttonStyle(.borderless)
+                            .frame(minHeight: areaMinimaDeToque)
+                    }
                 }
             }
 
@@ -240,7 +235,7 @@ private struct TeamDraftSection: View {
                 Text(team.name.trimmedText.isEmpty ? String(localized: "Time \(index + 1)") : team.name)
                 Spacer()
                 Text("\(team.players.count)")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
             }
         }
     }

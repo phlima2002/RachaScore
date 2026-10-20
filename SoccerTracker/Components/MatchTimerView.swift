@@ -29,17 +29,17 @@ struct MatchTimerView: View {
             Text(Self.clock(remaining))
                 .font(.system(size: 42, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(timeUp ? Color.red : Color.primary)
+                .foregroundStyle(timeUp ? Color.erro : Color.primary)
                 .contentTransition(.numericText())
 
             if timeUp {
                 Label("Deu o tempo", systemImage: "timer")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.erro)
             } else if !match.hasTimerStarted {
                 Text("Partida de \(match.lengthMinutes) minutos")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
             }
 
             HStack(spacing: 10) {
@@ -53,7 +53,7 @@ struct MatchTimerView: View {
                     Label(startButtonTitle, systemImage: match.isTimerRunning ? "pause.fill" : "play.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.principal)
                 .disabled(timeUp)
 
                 Button {
@@ -63,6 +63,7 @@ struct MatchTimerView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .controlSize(.large)
                 .disabled(!match.hasTimerStarted)
             }
         }

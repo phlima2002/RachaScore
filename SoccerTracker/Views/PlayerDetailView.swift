@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
+import AVFoundation
 
 /// Um jogador: foto, nome e o que ele fez no racha.
 ///
@@ -14,6 +15,10 @@ struct PlayerDetailView: View {
     @State private var showingCamera = false
     @State private var galleryItem: PhotosPickerItem?
     @State private var isLoadingPhoto = false
+    /// Aviso de sucesso ou erro no topo da tela.
+    @State private var aviso: Aviso?
+    /// A câmera está sem permissão: mostra o alerta com o atalho para os Ajustes.
+    @State private var cameraSemPermissao = false
 
     var body: some View {
         Form {
@@ -30,7 +35,7 @@ struct PlayerDetailView: View {
 
                     HStack(spacing: 10) {
                         Button {
-                            showingCamera = true
+                            Task { await abrirCamera() }
                         } label: {
                             Label("Tirar foto", systemImage: "camera.fill")
                                 .frame(maxWidth: .infinity)
@@ -48,9 +53,11 @@ struct PlayerDetailView: View {
                     if player.photoData != nil {
                         Button("Remover foto", role: .destructive) {
                             withAnimation { player.photoData = nil }
+                            aviso = .sucesso(String(localized: "Foto removida"))
                         }
                         .font(.subheadline)
                         .buttonStyle(.borderless)
+                        .frame(minHeight: areaMinimaDeToque)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -91,11 +98,42 @@ struct PlayerDetailView: View {
             guard let item else { return }
             Task { await loadFromGallery(item) }
         }
+        .alert("Câmera sem permissão", isPresented: $cameraSemPermissao) {
+            Button("Abrir Ajustes") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text("Para tirar a foto, permita o acesso à câmera em Ajustes > RachaScore. Se preferir, use a Galeria.")
+        }
+        .aviso($aviso)
+    }
+
+    /// Abre a câmera conferindo a permissão antes. Se a pessoa já negou o
+    /// acesso, explica o que aconteceu e oferece abrir os Ajustes, em vez de
+    /// mostrar uma tela preta sem explicação.
+    @MainActor
+    private func abrirCamera() async {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            showingCamera = true
+        case .notDetermined:
+            if await AVCaptureDevice.requestAccess(for: .video) {
+                showingCamera = true
+            } else {
+                aviso = .erro(String(localized: "Sem acesso à câmera. Use a Galeria."))
+            }
+        default:
+            cameraSemPermissao = true
+        }
     }
 
     /// Reduz a foto e salva no jogador.
     private func setPhoto(_ image: UIImage) {
         withAnimation { player.photoData = image.avatarJPEGData() }
+        aviso = .sucesso(String(localized: "Foto atualizada"))
     }
 
     @MainActor
@@ -110,6 +148,9 @@ struct PlayerDetailView: View {
         if let data = try? await item.loadTransferable(type: Data.self),
            let image = UIImage(data: data) {
             setPhoto(image.squareCropped())
+        } else {
+            // Antes, uma foto que não carregava simplesmente não aparecia.
+            aviso = .erro(String(localized: "Não deu para carregar essa foto. Tente outra."))
         }
     }
 }

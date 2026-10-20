@@ -25,7 +25,7 @@ struct MatchDetailView: View {
             Section("Gols") {
                 if match.goals.isEmpty {
                     Text("Sem gols.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textoSecundario)
                 } else {
                     ForEach(match.timeline) { goal in
                         GoalTimelineRow(goal: goal, match: match)
@@ -64,7 +64,7 @@ struct MatchDetailView: View {
             }
             if squad.isEmpty {
                 Text("Sem jogadores.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
             } else {
                 ForEach(squad) { player in
                     HStack {
@@ -73,9 +73,9 @@ struct MatchDetailView: View {
                         let goals = player.goals(in: match)
                         let assists = player.assists(in: match)
                         if goals > 0 || assists > 0 {
-                            Text("\(goals)G · \(assists)A")
+                            Text(resumoDeGols(gols: goals, assistencias: assists))
                                 .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.textoSecundario)
                         }
                     }
                     .padding(.vertical, 2)

@@ -13,6 +13,10 @@ struct RachaListView: View {
     @State private var showingNewRacha = false
     @State private var pendingRacha: Racha?
     @State private var confirmingSignOut = false
+    /// Racha que a pessoa pediu para apagar; abre a confirmação.
+    @State private var rachaParaApagar: Racha?
+    /// Aviso de sucesso ou erro mostrado no topo.
+    @State private var aviso: Aviso?
 
     /// Só os rachas desta conta. O filtro é feito aqui, e não na busca do
     /// banco, porque são poucos rachas por celular e assim a busca fica simples.
@@ -30,7 +34,8 @@ struct RachaListView: View {
                         Text("Oi \(account.shortName) — crie um racha, monte os times, e todas as partidas da noite ficam dentro dele.")
                     } actions: {
                         Button("Novo racha") { showingNewRacha = true }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.principal)
+                            .frame(maxWidth: 220)
                     }
                 } else {
                     List {
@@ -58,7 +63,13 @@ struct RachaListView: View {
                             }
                         }
                     } label: {
-                        Label("Conta", systemImage: "person.crop.circle")
+                        // Ícone + primeiro nome: dá para saber o que o botão faz
+                        // sem precisar lembrar o significado do ícone.
+                        HStack(spacing: Espaco.xs) {
+                            Image(systemName: "person.crop.circle")
+                            Text(account.shortName)
+                        }
+                        .accessibilityLabel(String(localized: "Conta de \(account.name)"))
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -79,23 +90,49 @@ struct RachaListView: View {
             } message: {
                 Text("Seus rachas ficam neste celular — é só entrar de novo que eles voltam.")
             }
+            .confirmationDialog(
+                String(localized: "Apagar \(rachaParaApagar?.name ?? "")?"),
+                isPresented: Binding(
+                    get: { rachaParaApagar != nil },
+                    set: { if !$0 { rachaParaApagar = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: rachaParaApagar
+            ) { racha in
+                Button("Apagar racha", role: .destructive) { apagar(racha) }
+                Button("Cancelar", role: .cancel) { }
+            } message: { racha in
+                Text("Também serão apagados \(pluralized(racha.matches.count, "partida", "partidas")) e \(pluralized(racha.totalGoals, "gol", "gols")). Isso não pode ser desfeito.")
+            }
             .sheet(isPresented: $showingNewRacha) {
                 NewRachaView(ownerID: account.id) { racha in
                     pendingRacha = racha
+                    aviso = .sucesso(String(localized: "Racha criado"))
                 }
             }
             .navigationDestination(item: $pendingRacha) { racha in
                 RachaDetailView(racha: racha)
             }
         }
+        .aviso($aviso)
     }
 
     /// Apaga rachas arrastando a linha para o lado (times, partidas e gols
     /// vão junto, por causa da cascata).
+    ///
+    /// Não apaga direto: primeiro pede confirmação, dizendo quantas partidas e
+    /// gols vão junto (o racha inteiro some de uma vez e não dá para desfazer).
     private func deleteRachas(at offsets: IndexSet) {
-        for index in offsets {
-            context.delete(rachas[index])
-        }
+        guard let index = offsets.first else { return }
+        rachaParaApagar = rachas[index]
+    }
+
+    /// Apaga de fato, depois da confirmação, e avisa.
+    private func apagar(_ racha: Racha) {
+        let nome = racha.name
+        context.delete(racha)
+        rachaParaApagar = nil
+        aviso = .sucesso(String(localized: "\(nome) apagado"))
     }
 }
 
@@ -112,7 +149,7 @@ private struct RachaRow: View {
                 Spacer()
                 Text(racha.date, format: .dateTime.day().month(.abbreviated))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
             }
 
             HStack(spacing: 8) {
@@ -121,14 +158,14 @@ private struct RachaRow: View {
                 }
                 Text(matchSummary)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
                 if racha.liveMatch != nil {
                     Text("AO VIVO")
                         .font(.caption2.weight(.bold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.green.opacity(0.18), in: Capsule())
-                        .foregroundStyle(.green)
+                        .background(Color.destaque.opacity(0.12), in: Capsule())
+                        .foregroundStyle(Color.destaque)
                 }
             }
         }

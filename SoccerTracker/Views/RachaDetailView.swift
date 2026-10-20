@@ -65,11 +65,11 @@ struct RachaDetailView: View {
                         }
                     }
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
 
                     Label("Até \(racha.goalLimit) gols · \(racha.lengthMinutes) min", systemImage: "flag.checkered")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textoSecundario)
 
                     HStack(spacing: 14) {
                         ForEach(racha.orderedTeams) { team in
@@ -86,11 +86,10 @@ struct RachaDetailView: View {
                     showingNewMatch = true
                 } label: {
                     Label("Nova partida", systemImage: "plus.circle.fill")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(.principal)
                 .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
                 .disabled(racha.teams.count < 2)
             } footer: {
                 if racha.teams.count < 2 {
@@ -100,8 +99,25 @@ struct RachaDetailView: View {
 
             Section("Partidas") {
                 if racha.matches.isEmpty {
-                    Text("Nenhuma partida ainda.")
-                        .foregroundStyle(.secondary)
+                    // Estado vazio: diz o que fazer em seguida, em vez de só
+                    // avisar que não há nada.
+                    VStack(spacing: Espaco.s) {
+                        Image(systemName: "sportscourt")
+                            .font(.largeTitle)
+                            .foregroundStyle(Color.destaque)
+                            .accessibilityHidden(true)
+                        Text("Nenhuma partida ainda")
+                            .font(.headline)
+                        Text(racha.teams.count < 2
+                             ? "Cadastre dois times na aba Times para poder começar."
+                             : "Toque em Nova partida para começar a primeira. Os times já vêm escolhidos.")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.textoSecundario)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Espaco.xl)
+                    .accessibilityElement(children: .combine)
                 } else {
                     ForEach(racha.orderedMatches) { match in
                         NavigationLink {
@@ -125,7 +141,7 @@ struct RachaDetailView: View {
                 Section {
                     if team.players.isEmpty {
                         Text("Nenhum jogador ainda.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.textoSecundario)
                     } else {
                         ForEach(team.orderedPlayers) { player in
                             NavigationLink {
@@ -293,8 +309,8 @@ private struct MatchRow: View {
                     .font(.caption2.weight(.bold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.green.opacity(0.18), in: Capsule())
-                    .foregroundStyle(.green)
+                    .background(Color.destaque.opacity(0.12), in: Capsule())
+                    .foregroundStyle(Color.destaque)
             }
         }
         .padding(.vertical, 2)

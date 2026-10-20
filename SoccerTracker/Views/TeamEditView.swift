@@ -9,24 +9,20 @@ struct TeamEditView: View {
 
     @State private var newPlayerName = ""
     @FocusState private var isAddFieldFocused: Bool
+    /// Jogador que a pessoa pediu para apagar; abre a confirmação.
+    @State private var jogadorParaApagar: Player?
+    @State private var aviso: Aviso?
 
     var body: some View {
         Form {
             Section("Time") {
-                TextField("Nome do time", text: $team.name)
+                CampoRotulado(rotulo: String(localized: "Nome do time"), texto: $team.name, exemplo: String(localized: "Coletes"))
                     .textInputAutocapitalization(.words)
 
-                HStack(spacing: 12) {
-                    ForEach(Array(TeamPalette.colors.enumerated()), id: \.offset) { offset, color in
-                        TeamColorCircle(color: color, size: 24)
-                            .overlay {
-                                Circle()
-                                    .strokeBorder(Color.primary, lineWidth: team.colorIndex == offset ? 2.5 : 0)
-                            }
-                            .onTapGesture { team.colorIndex = offset }
-                    }
+                VStack(alignment: .leading, spacing: Espaco.xs) {
+                    RotuloDeCampo(String(localized: "Cor da camisa"))
+                    SeletorDeCor(selecionada: $team.colorIndex)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section {
@@ -39,17 +35,22 @@ struct TeamEditView: View {
                 }
                 .onDelete(perform: deletePlayers)
 
-                HStack {
-                    Image(systemName: "person.badge.plus")
-                        .foregroundStyle(.secondary)
-                    TextField("Adicionar jogador", text: $newPlayerName)
-                        .textInputAutocapitalization(.words)
-                        .focused($isAddFieldFocused)
-                        .submitLabel(.next)
-                        .onSubmit(addPlayer)
-                    if !newPlayerName.trimmedText.isEmpty {
-                        Button("Adicionar", action: addPlayer)
-                            .buttonStyle(.borderless)
+                VStack(alignment: .leading, spacing: Espaco.xs) {
+                    RotuloDeCampo(String(localized: "Novo jogador"))
+                    HStack {
+                        Image(systemName: "person.badge.plus")
+                            .foregroundStyle(Color.textoSecundario)
+                            .accessibilityHidden(true)
+                        TextField("Novo jogador", text: $newPlayerName, prompt: Text("Nome e toque em Adicionar"))
+                            .textInputAutocapitalization(.words)
+                            .focused($isAddFieldFocused)
+                            .submitLabel(.next)
+                            .onSubmit(addPlayer)
+                        if !newPlayerName.trimmedText.isEmpty {
+                            Button("Adicionar", action: addPlayer)
+                                .buttonStyle(.borderless)
+                                .frame(minHeight: areaMinimaDeToque)
+                        }
                     }
                 }
             } header: {
@@ -57,7 +58,7 @@ struct TeamEditView: View {
                     Text("Jogadores")
                     Spacer()
                     Text("\(team.players.count)")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textoSecundario)
                 }
             } footer: {
                 Text("Toque num jogador para pôr a foto. Apagar um jogador também apaga os gols e as assistências dele.")
@@ -65,6 +66,25 @@ struct TeamEditView: View {
         }
         .navigationTitle(team.name)
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(
+            String(localized: "Apagar \(jogadorParaApagar?.name ?? "")?"),
+            isPresented: Binding(
+                get: { jogadorParaApagar != nil },
+                set: { if !$0 { jogadorParaApagar = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: jogadorParaApagar
+        ) { player in
+            Button("Apagar jogador", role: .destructive) { apagar(player) }
+            Button("Cancelar", role: .cancel) { }
+        } message: { player in
+            if player.goalCount + player.assistCount + player.ownGoalCount > 0 {
+                Text("\(resumoDeGols(gols: player.goalCount, assistencias: player.assistCount)) dele também serão apagados, e o placar das partidas muda. Isso não pode ser desfeito.")
+            } else {
+                Text("Isso não pode ser desfeito.")
+            }
+        }
+        .aviso($aviso)
     }
 
     /// Adiciona o jogador digitado e deixa o campo pronto para o próximo.
@@ -78,20 +98,26 @@ struct TeamEditView: View {
         isAddFieldFocused = true
     }
 
-    /// Apaga jogadores arrastando a linha para o lado.
+    /// Apaga jogadores arrastando a linha para o lado. Primeiro pede
+    /// confirmação, dizendo quantos gols e assistências vão junto.
     private func deletePlayers(at offsets: IndexSet) {
-        let ordered = team.orderedPlayers
-        for index in offsets {
-            let player = ordered[index]
-            // Aqui não há cascata automática (o jogador não guarda os
-            // próprios gols), então os gols dele são apagados à mão.
-            if let racha = team.racha {
-                for goal in racha.goals(referencing: player) {
-                    context.delete(goal)
-                }
+        guard let index = offsets.first else { return }
+        jogadorParaApagar = team.orderedPlayers[index]
+    }
+
+    /// Apaga de fato, depois da confirmação.
+    private func apagar(_ player: Player) {
+        let nome = player.name
+        // Aqui não há cascata automática (o jogador não guarda os
+        // próprios gols), então os gols dele são apagados à mão.
+        if let racha = team.racha {
+            for goal in racha.goals(referencing: player) {
+                context.delete(goal)
             }
-            context.delete(player)
         }
+        context.delete(player)
+        jogadorParaApagar = nil
+        aviso = .sucesso(String(localized: "\(nome) removido"))
     }
 }
 
@@ -105,9 +131,9 @@ struct PlayerRow: View {
             Text(player.name)
             Spacer()
             if player.goalCount > 0 || player.assistCount > 0 {
-                Text("\(player.goalCount)G · \(player.assistCount)A")
+                Text(resumoDeGols(gols: player.goalCount, assistencias: player.assistCount))
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
             }
         }
     }

@@ -12,6 +12,8 @@ struct LiveMatchView: View {
 
     @State private var goalEntrySide: TeamSide?
     @State private var confirmingFinish = false
+    /// Aviso de "gol registrado" / "gol desfeito".
+    @State private var aviso: Aviso?
 
     var body: some View {
         List {
@@ -46,7 +48,7 @@ struct LiveMatchView: View {
             Section("Gols") {
                 if match.goals.isEmpty {
                     Text("Nenhum gol ainda.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textoSecundario)
                 } else {
                     ForEach(match.timeline) { goal in
                         GoalTimelineRow(goal: goal, match: match)
@@ -65,7 +67,9 @@ struct LiveMatchView: View {
                     Label("Encerrar agora", systemImage: "flag.checkered")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                // Botão secundário: encerrar antes da hora não é a ação
+                // principal da tela, então não usa o verde cheio.
+                .buttonStyle(.bordered)
                 .controlSize(.large)
                 .listRowBackground(Color.clear)
             }
@@ -75,6 +79,18 @@ struct LiveMatchView: View {
         .sheet(item: $goalEntrySide) { side in
             GoalEntrySheet(match: match, side: side)
         }
+        // Retorno de sucesso: ao entrar um gol novo, vibra e mostra quem
+        // marcou e o placar; ao desfazer, avisa também.
+        .onChange(of: match.goals.count) { antes, depois in
+            if depois > antes, let gol = match.goals.max(by: { $0.createdAt < $1.createdAt }) {
+                let autor = gol.scorer?.name ?? String(localized: "desconhecido")
+                let tipo = gol.isOwnGoal ? String(localized: "Gol contra de") : String(localized: "Gol de")
+                aviso = .sucesso("\(tipo) \(autor) · \(match.homeScore) × \(match.awayScore)")
+            } else if depois < antes {
+                aviso = .sucesso(String(localized: "Gol desfeito · \(match.homeScore) × \(match.awayScore)"))
+            }
+        }
+        .aviso($aviso)
         .confirmationDialog(
             String(localized: "Encerrar a partida agora?"),
             isPresented: $confirmingFinish,
@@ -106,7 +122,7 @@ struct LiveMatchView: View {
                     TeamDot(team: match.team(side), size: 7)
                     Text(match.teamName(side))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textoSecundario)
                         .lineLimit(1)
                 }
             }
@@ -123,7 +139,7 @@ struct LiveMatchView: View {
             let squad = match.squad(side)
             if squad.isEmpty {
                 Text("Esse time não tem jogadores.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
             } else {
                 ForEach(squad) { player in
                     HStack {
@@ -132,9 +148,9 @@ struct LiveMatchView: View {
                         let goals = player.goals(in: match)
                         let assists = player.assists(in: match)
                         if goals > 0 || assists > 0 {
-                            Text("\(goals)G · \(assists)A")
+                            Text(resumoDeGols(gols: goals, assistencias: assists))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.textoSecundario)
                         }
                     }
                 }

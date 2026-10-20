@@ -39,7 +39,7 @@ struct RachaStatsView: View {
                 .font(.title2.weight(.bold).monospacedDigit())
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textoSecundario)
         }
         .frame(maxWidth: .infinity)
     }
@@ -95,14 +95,14 @@ struct RachaStatsView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
                 Text(name)
                     .font(.body.weight(.semibold))
             }
             Spacer(minLength: 8)
             Text(detail)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textoSecundario)
         }
         .padding(.vertical, 2)
     }
@@ -125,7 +125,7 @@ struct RachaStatsView: View {
                 .frame(width: 30)
             }
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.textoSecundario)
 
             ForEach(racha.teamStandings) { standing in
                 HStack(spacing: 0) {
@@ -143,11 +143,15 @@ struct RachaStatsView: View {
                     .font(.subheadline.monospacedDigit())
                     .frame(width: 30)
                 }
+                // VoiceOver: lê a linha inteira por extenso, sem as siglas.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(standing.team.name): \(pluralized(standing.played, "jogo", "jogos")), \(pluralized(standing.won, "vitória", "vitórias")), \(pluralized(standing.drawn, "empate", "empates")), \(pluralized(standing.lost, "derrota", "derrotas")), saldo \(standing.goalDifference), \(pluralized(standing.points, "ponto", "pontos"))")
             }
         } header: {
             Text("Classificação")
         } footer: {
-            Text("3 pontos por vitória, 1 por empate. Só contam as partidas encerradas.")
+            // Legenda das siglas da tabela, para ninguém precisar adivinhar.
+            Text("J jogos · V vitórias · E empates · D derrotas · SG saldo de gols · Pts pontos. 3 pontos por vitória, 1 por empate. Só contam as partidas encerradas.")
         }
     }
 
@@ -157,7 +161,7 @@ struct RachaStatsView: View {
         Section("Artilharia") {
             if racha.scorers.isEmpty {
                 Text("Nenhum gol ainda.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
             } else {
                 ForEach(Array(racha.scorers.enumerated()), id: \.element.id) { index, standing in
                     playerRow(rank: index + 1, standing: standing, value: "\(standing.goals)")
@@ -182,7 +186,7 @@ struct RachaStatsView: View {
         HStack(spacing: 12) {
             Text("\(rank)")
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textoSecundario)
                 .frame(width: 18, alignment: .trailing)
 
             PlayerAvatar(player: standing.player, size: 32)
@@ -193,7 +197,7 @@ struct RachaStatsView: View {
                     TeamDot(team: standing.player.team, size: 7)
                     Text(standing.teamName)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textoSecundario)
                 }
             }
 

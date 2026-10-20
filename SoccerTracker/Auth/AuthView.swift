@@ -22,6 +22,9 @@ struct AuthView: View {
     @State private var password = ""
     @State private var confirmation = ""
     @State private var errorMessage: String?
+    /// Enquanto a senha é protegida (leva um instante), o botão mostra que
+    /// está carregando e ignora toques repetidos.
+    @State private var isWorking = false
     @FocusState private var focusedField: Field?
 
     private var isSignUp: Bool { mode == .signUp }
@@ -35,6 +38,7 @@ struct AuthView: View {
                     if isSignUp {
                         field(
                             title: String(localized: "Nome"),
+                            placeholder: String(localized: "Seu nome"),
                             text: $name,
                             field: .name,
                             content: .name,
@@ -46,6 +50,7 @@ struct AuthView: View {
 
                     field(
                         title: String(localized: "E-mail"),
+                        placeholder: "nome@exemplo.com",
                         text: $email,
                         field: .email,
                         content: .emailAddress,
@@ -56,6 +61,7 @@ struct AuthView: View {
 
                     secureField(
                         title: String(localized: "Senha"),
+                        placeholder: isSignUp ? String(localized: "Mínimo de 6 caracteres") : String(localized: "Sua senha"),
                         text: $password,
                         field: .password,
                         content: isSignUp ? .newPassword : .password,
@@ -66,6 +72,7 @@ struct AuthView: View {
                         Divider().padding(.leading, 16)
                         secureField(
                             title: String(localized: "Confirmar senha"),
+                            placeholder: String(localized: "Repita a senha"),
                             text: $confirmation,
                             field: .confirmation,
                             content: .newPassword,
@@ -75,21 +82,25 @@ struct AuthView: View {
                 }
                 .background(Color(.secondarySystemGroupedBackground),
                             in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    // Estado de erro: o cartão dos campos ganha borda vermelha.
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(Color.erro, lineWidth: errorMessage == nil ? 0 : 1.5)
+                }
 
                 if let errorMessage {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.erro)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .transition(.opacity)
                 }
 
                 Button(action: submit) {
                     Text(isSignUp ? "Criar conta" : "Entrar")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(.principal(carregando: isWorking))
+                .accessibilityLabel(isWorking ? String(localized: "Aguarde") : (isSignUp ? String(localized: "Criar conta") : String(localized: "Entrar")))
 
                 Button {
                     withAnimation(.snappy) {
@@ -105,7 +116,7 @@ struct AuthView: View {
 
                 Text("Sua conta fica só neste celular. Nada é enviado para lugar nenhum.")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textoSecundario)
                     .multilineTextAlignment(.center)
                     .padding(.top, 4)
             }
@@ -132,7 +143,7 @@ struct AuthView: View {
                 .font(.largeTitle.weight(.bold))
             Text(isSignUp ? "Crie uma conta para guardar seus rachas." : "Entre para ver seus rachas.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textoSecundario)
                 .multilineTextAlignment(.center)
         }
         .padding(.top, 30)
@@ -140,39 +151,70 @@ struct AuthView: View {
     }
 
     /// Um campo de texto comum (nome ou e-mail), já com o teclado certo.
+    /// O rótulo fica sempre visível acima do campo; o placeholder é só um
+    /// exemplo do que digitar.
     private func field(
         title: String,
+        placeholder: String,
         text: Binding<String>,
         field: Field,
         content: UITextContentType,
         keyboard: UIKeyboardType,
         submit: SubmitLabel
     ) -> some View {
-        TextField(title, text: text)
-            .textContentType(content)
-            .keyboardType(keyboard)
-            .textInputAutocapitalization(keyboard == .emailAddress ? .never : .words)
-            .autocorrectionDisabled(keyboard == .emailAddress)
-            .focused($focusedField, equals: field)
-            .submitLabel(submit)
-            .onSubmit(advance)
-            .padding(16)
+        rotulado(title, field: field) {
+            TextField(title, text: text, prompt: Text(placeholder))
+                .textContentType(content)
+                .keyboardType(keyboard)
+                .textInputAutocapitalization(keyboard == .emailAddress ? .never : .words)
+                .autocorrectionDisabled(keyboard == .emailAddress)
+                .focused($focusedField, equals: field)
+                .submitLabel(submit)
+                .onSubmit(advance)
+        }
+    }
+
+    /// Rótulo visível + campo. No campo em foco, o rótulo fica verde e aparece
+    /// uma barra verde à esquerda (estado "em foco").
+    private func rotulado<Campo: View>(_ title: String, field: Field, @ViewBuilder campo: () -> Campo) -> some View {
+        let emFoco = focusedField == field
+        return VStack(alignment: .leading, spacing: Espaco.xs) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(emFoco ? Color.destaque : Color.textoSecundario)
+                .accessibilityHidden(true) // o próprio campo já lê o rótulo
+            campo()
+                .frame(minHeight: areaMinimaDeToque - Espaco.l)
+        }
+        .padding(.horizontal, Espaco.l)
+        .padding(.vertical, Espaco.m)
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(Color.destaque)
+                .frame(width: 3)
+                .opacity(emFoco ? 1 : 0)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focusedField = field }
+        .animation(.snappy(duration: 0.15), value: emFoco)
     }
 
     /// Um campo de senha, que esconde o que é digitado.
     private func secureField(
         title: String,
+        placeholder: String,
         text: Binding<String>,
         field: Field,
         content: UITextContentType,
         submit: SubmitLabel
     ) -> some View {
-        SecureField(title, text: text)
-            .textContentType(content)
-            .focused($focusedField, equals: field)
-            .submitLabel(submit)
-            .onSubmit(advance)
-            .padding(16)
+        rotulado(title, field: field) {
+            SecureField(title, text: text, prompt: Text(placeholder))
+                .textContentType(content)
+                .focused($focusedField, equals: field)
+                .submitLabel(submit)
+                .onSubmit(advance)
+        }
     }
 
     // MARK: - Ações
@@ -193,15 +235,22 @@ struct AuthView: View {
     /// erro, se houver.
     private func submit() {
         focusedField = nil
-        withAnimation(.snappy) {
-            errorMessage = isSignUp ? signUp() : signIn()
+        guard !isWorking else { return }
+        isWorking = true
+        Task {
+            let erro: String?
+            if isSignUp {
+                erro = await signUp()
+            } else {
+                erro = await signIn()
+            }
+            withAnimation(.snappy) { errorMessage = erro }
+            isWorking = false
         }
     }
 
-    /// Cadastro: valida nome, e-mail, se o e-mail já existe, senha com 6+
-    /// caracteres e a confirmação. Se tudo estiver certo, cria a conta e já
-    /// entra. Devolve a mensagem de erro, ou nil quando dá certo.
-    private func signUp() -> String? {
+    ///Cadastro valida nome, email, senha, se algo der erro, mostra mensagem correspondente
+    private func signUp() async -> String? {
         let trimmedName = name.trimmedText
         let key = Account.key(for: email)
 
@@ -221,10 +270,17 @@ struct AuthView: View {
             return String(localized: "As senhas não são iguais.")
         }
 
+        // O hash da senha (60.000 repetições) é calculado fora da linha
+        // principal, para a tela não travar enquanto o botão mostra o spinner.
+        let salt = PasswordHasher.makeSalt()
+        let senha = password
+        let hash = await Task.detached { PasswordHasher.hash(senha, salt: salt) }.value
+
         let account = Account(
             name: trimmedName,
             email: email.trimmedText,
-            password: password
+            salt: salt,
+            hash: hash
         )
         context.insert(account)
         session.signIn(as: account)
@@ -233,14 +289,22 @@ struct AuthView: View {
 
     /// Login: procura a conta pelo e-mail e confere a senha. Devolve a
     /// mensagem de erro, ou nil quando dá certo.
-    private func signIn() -> String? {
+    private func signIn() async -> String? {
         let key = Account.key(for: email)
 
         if key.isEmpty || password.isEmpty {
             return String(localized: "Preencha o e-mail e a senha.")
         }
-        guard let account = accounts.first(where: { $0.emailKey == key }),
-              account.matches(password: password) else {
+        let conta = accounts.first(where: { $0.emailKey == key })
+        var senhaConfere = false
+        if let conta {
+            // Conferência da senha fora da linha principal (mesmo motivo do cadastro).
+            let senha = password, salt = conta.passwordSalt, esperado = conta.passwordHash
+            senhaConfere = await Task.detached {
+                PasswordHasher.verify(senha, salt: salt, expected: esperado)
+            }.value
+        }
+        guard let account = conta, senhaConfere else {
             // A mesma mensagem para e-mail inexistente e senha errada, para
             // ninguém usar o login para descobrir quais e-mails têm conta.
             return String(localized: "E-mail ou senha incorretos.")

@@ -41,6 +41,18 @@ final class Account: Identifiable {
         PasswordHasher.verify(password, salt: passwordSalt, expected: passwordHash)
     }
 
+    /// Cria a conta com o salt e o hash já calculados (o cadastro calcula o
+    /// hash fora da linha principal, para a tela não travar).
+    init(name: String, email: String, salt: Data, hash: Data) {
+        self.id = UUID()
+        self.name = name
+        self.email = email
+        self.emailKey = Account.key(for: email)
+        self.passwordSalt = salt
+        self.passwordHash = hash
+        self.createdAt = Date()
+    }
+
     /// Troca a senha: gera um salt novo e um hash novo.
     func updatePassword(_ newPassword: String) {
         let salt = PasswordHasher.makeSalt()

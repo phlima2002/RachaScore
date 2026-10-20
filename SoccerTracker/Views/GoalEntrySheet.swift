@@ -41,7 +41,7 @@ struct GoalEntrySheet: View {
                 Section("Quem fez o gol") {
                     if scorerCandidates.isEmpty {
                         Text("Esse time ainda não tem jogadores.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.textoSecundario)
                     } else {
                         ForEach(scorerCandidates) { player in
                             selectionRow(name: player.name, player: player, isSelected: scorer?.id == player.id) {
@@ -77,7 +77,7 @@ struct GoalEntrySheet: View {
                                 .monospacedDigit()
                                 .frame(width: 46)
                             Text("'")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.textoSecundario)
                             Stepper("Minuto", value: $minute, in: 1...(match.lengthMinutes + 5))
                                 .labelsHidden()
                         }
@@ -111,16 +111,20 @@ struct GoalEntrySheet: View {
                 }
                 Text(name)
                     .foregroundStyle(.primary)
+                    .fontWeight(isSelected ? .semibold : .regular)
                 Spacer()
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(Color.destaque)
                 }
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        // Estado pressionado: a linha escurece de leve ao ser tocada.
+        .buttonStyle(LinhaSelecionavelStyle())
+        // Estado selecionado: fundo verde claro, além do ✓.
+        .listRowBackground(isSelected ? Color.destaque.opacity(0.12) : nil)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     /// Salva o gol: cria o `Goal`, liga autor, assistente e partida e fecha
