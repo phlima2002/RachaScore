@@ -1,10 +1,9 @@
 import SwiftUI
-import SwiftData
 
 /// Nova partida: basta escolher os dois times. Os jogadores e as regras já
 /// vêm do racha (mas as regras podem ser mudadas só para esta partida).
 struct NewMatchView: View {
-    @Environment(\.modelContext) private var context
+    @Environment(RachaStore.self) private var loja
     @Environment(\.dismiss) private var dismiss
 
     let racha: Racha
@@ -109,17 +108,18 @@ struct NewMatchView: View {
         awayTeam = teams.dropFirst().first
     }
 
-    /// Cria a partida, coloca dentro do racha e abre a tela dela.
+    /// Cria a partida no servidor, dentro do racha, e abre a tela dela. A
+    /// partida já volta pronta — a gravação sobe em segundo plano, então o
+    /// apito inicial não fica esperando a internet.
     private func start() {
         guard let homeTeam, let awayTeam else { return }
-        let match = Match(
-            homeTeam: homeTeam,
-            awayTeam: awayTeam,
-            goalLimit: goalLimit,
-            lengthMinutes: lengthMinutes
+        let match = loja.criarPartida(
+            em: racha,
+            mandante: homeTeam,
+            visitante: awayTeam,
+            limiteGols: goalLimit,
+            duracaoMinutos: lengthMinutes
         )
-        context.insert(match)
-        match.racha = racha
         onCreate(match)
         dismiss()
     }

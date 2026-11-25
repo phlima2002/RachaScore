@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 /// Estatísticas do racha: resumo, destaques, classificação dos times,
 /// artilharia e assistências. Os cálculos ficam em `RachaStats.swift`; esta

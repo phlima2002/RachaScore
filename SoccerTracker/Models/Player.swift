@@ -1,27 +1,28 @@
 import Foundation
-import SwiftData
+import Observation
 
 /// Um jogador, que fica no mesmo time durante o racha inteiro.
 ///
+/// O jogador é guardado dentro do documento do time, menos a foto: ela vai
+/// para `users/{uid}/rachas/{racha}/photos/{jogador}`, um documento por foto.
+/// Assim o documento do time continua leve e só a foto que mudou é enviada.
+///
 /// De propósito, o jogador NÃO guarda a lista dos próprios gols. Num gol,
-/// autor e assistente apontam os dois para `Player`, e o SwiftData confunde
-/// duas relações para o mesmo tipo — os totais sairiam errados sem aviso.
-/// Por isso tudo é contado pelo único caminho sem ambiguidade:
-/// Racha → Partida → Gol.
-@Model
+/// autor e assistente são dois campos que apontam para jogadores; contar pelos
+/// dois lados daria números errados. Por isso tudo é contado pelo único
+/// caminho sem ambiguidade: Racha → Partida → Gol.
+@Observable
 final class Player: Identifiable {
-    var id: UUID = UUID()
-    var name: String = ""
+    let id: UUID
+    var name: String
 
     /// Foto do jogador (câmera ou galeria), já reduzida e em JPEG.
-    /// `externalStorage` deixa o SwiftData guardar a imagem fora do banco,
-    /// que continua leve mesmo com muitas fotos.
-    @Attribute(.externalStorage) var photoData: Data?
+    var photoData: Data?
 
-    var team: Team?
+    @ObservationIgnored weak var team: Team?
 
-    init(name: String) {
-        self.id = UUID()
+    init(id: UUID = UUID(), name: String) {
+        self.id = id
         self.name = name
     }
 
@@ -32,20 +33,21 @@ final class Player: Identifiable {
     var goalCount: Int { racha?.goals(scoredBy: self) ?? 0 }
     var ownGoalCount: Int { racha?.ownGoals(by: self) ?? 0 }
     var assistCount: Int { racha?.assists(by: self) ?? 0 }
+
     // MARK: - Em uma partida
 
     /// Gols deste jogador numa partida (sem contar gol contra).
     func goals(in match: Match) -> Int {
-        match.goals.filter { $0.scorer?.id == id && !$0.isOwnGoal }.count
+        match.goals.filter { $0.scorerID == id && !$0.isOwnGoal }.count
     }
 
     /// Gols contra deste jogador numa partida.
     func ownGoals(in match: Match) -> Int {
-        match.goals.filter { $0.scorer?.id == id && $0.isOwnGoal }.count
+        match.goals.filter { $0.scorerID == id && $0.isOwnGoal }.count
     }
 
     /// Assistências deste jogador numa partida.
     func assists(in match: Match) -> Int {
-        match.goals.filter { $0.assister?.id == id }.count
+        match.goals.filter { $0.assisterID == id }.count
     }
 }

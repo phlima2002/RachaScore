@@ -1,12 +1,13 @@
 import SwiftUI
-import SwiftData
 
 /// Tela inicial depois do login: os rachas da conta, do mais novo para o
 /// mais antigo. É aqui que começa a `NavigationStack` (navegação em pilha).
+///
+/// A lista não vem de um banco local: é a `RachaStore` que fica ouvindo o
+/// Firestore e mantém `loja.rachas` sempre igual ao que está no servidor.
 struct RachaListView: View {
-    @Environment(\.modelContext) private var context
     @Environment(AuthSession.self) private var session
-    @Query(sort: \Racha.date, order: .reverse) private var allRachas: [Racha]
+    @Environment(RachaStore.self) private var loja
 
     let usuario: UsuarioLogado
 
@@ -18,16 +19,19 @@ struct RachaListView: View {
     /// Aviso de sucesso ou erro mostrado no topo.
     @State private var aviso: Aviso?
 
-    /// Só os rachas desta conta. O filtro é feito aqui, e não na busca do
-    /// banco, porque são poucos rachas por celular e assim a busca fica simples.
-    private var rachas: [Racha] {
-        allRachas.filter { $0.ownerID == usuario.id }
-    }
+    /// Os rachas desta conta. Não precisa filtrar: no Firestore eles já ficam
+    /// guardados dentro da pasta do usuário, e as regras do servidor não
+    /// deixam chegar aqui o racha de mais ninguém.
+    private var rachas: [Racha] { loja.rachas }
 
     var body: some View {
         NavigationStack {
             Group {
-                if rachas.isEmpty {
+                if loja.carregando && rachas.isEmpty {
+                    ProgressView("Carregando seus rachas…")
+                        .controlSize(.large)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if rachas.isEmpty {
                     ContentUnavailableView {
                         Label("Nenhum racha ainda", systemImage: "soccerball")
                     } description: {
@@ -88,7 +92,7 @@ struct RachaListView: View {
                 Button("Sair", role: .destructive) { try? session.sair() }
                 Button("Cancelar", role: .cancel) { }
             } message: {
-                Text("Seus rachas ficam neste celular — é só entrar de novo que eles voltam.")
+                Text("Seus rachas ficam guardados na sua conta — é só entrar de novo, em qualquer celular, que eles voltam.")
             }
             .confirmationDialog(
                 String(localized: "Apagar \(rachaParaApagar?.name ?? "")?"),
@@ -114,11 +118,16 @@ struct RachaListView: View {
                 RachaDetailView(racha: racha)
             }
         }
+        // Problema de conexão ou de permissão vira um aviso no topo, em vez de
+        // uma tela quebrada sem explicação.
+        .onChange(of: loja.erro) { _, novoErro in
+            if let novoErro { aviso = .erro(novoErro) }
+        }
         .aviso($aviso)
     }
 
-    /// Apaga rachas arrastando a linha para o lado (times, partidas e gols
-    /// vão junto, por causa da cascata).
+    /// Apaga rachas arrastando a linha para o lado (times, partidas, gols e
+    /// fotos vão junto, no servidor).
     ///
     /// Não apaga direto: primeiro pede confirmação, dizendo quantas partidas e
     /// gols vão junto (o racha inteiro some de uma vez e não dá para desfazer).
@@ -130,7 +139,7 @@ struct RachaListView: View {
     /// Apaga de fato, depois da confirmação, e avisa.
     private func apagar(_ racha: Racha) {
         let nome = racha.name
-        context.delete(racha)
+        loja.apagar(racha)
         rachaParaApagar = nil
         aviso = .sucesso(String(localized: "\(nome) apagado"))
     }

@@ -1,10 +1,13 @@
 import SwiftUI
-import SwiftData
 
 /// Editar um time: nome, cor e jogadores — para quando alguém chega
 /// atrasado ou vai embora mais cedo.
+///
+/// O nome e a cor são salvos enquanto se digita: os `onChange` avisam a loja,
+/// que espera a pessoa parar de digitar antes de mandar para o servidor — uma
+/// gravação só, em vez de uma por letra.
 struct TeamEditView: View {
-    @Environment(\.modelContext) private var context
+    @Environment(RachaStore.self) private var loja
     @Bindable var team: Team
 
     @State private var newPlayerName = ""
@@ -71,6 +74,8 @@ struct TeamEditView: View {
         }
         .navigationTitle(team.name)
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: team.name) { _, _ in loja.salvar(team) }
+        .onChange(of: team.colorIndex) { _, _ in loja.salvar(team) }
         .confirmationDialog(
             String(localized: "Apagar \(jogadorParaApagar?.name ?? "")?"),
             isPresented: Binding(
@@ -96,9 +101,7 @@ struct TeamEditView: View {
     private func addPlayer() {
         let name = newPlayerName.trimmedText
         guard !name.isEmpty else { return }
-        let player = Player(name: name)
-        context.insert(player)
-        player.team = team
+        loja.adicionarJogador(name, em: team)
         newPlayerName = ""
         isAddFieldFocused = true
     }
@@ -110,17 +113,12 @@ struct TeamEditView: View {
         jogadorParaApagar = team.orderedPlayers[index]
     }
 
-    /// Apaga de fato, depois da confirmação.
+    /// Apaga de fato, depois da confirmação. A loja tira o jogador do time e
+    /// também os gols e as assistências dele das partidas, para o placar não
+    /// ficar apontando para alguém que não existe mais.
     private func apagar(_ player: Player) {
         let nome = player.name
-        // Aqui não há cascata automática (o jogador não guarda os
-        // próprios gols), então os gols dele são apagados à mão.
-        if let racha = team.racha {
-            for goal in racha.goals(referencing: player) {
-                context.delete(goal)
-            }
-        }
-        context.delete(player)
+        loja.apagar(player, de: team)
         jogadorParaApagar = nil
         aviso = .sucesso(String(localized: "\(nome) removido"))
     }

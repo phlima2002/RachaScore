@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 /// Fim de jogo: placar final, horário, formato, gols e o que cada jogador
 /// fez. Dá para reabrir a partida para corrigir um gol errado.

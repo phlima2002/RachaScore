@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 /// As três abas de dentro de um racha.
 enum RachaTab: Hashable {
@@ -17,8 +16,8 @@ enum RachaTab: Hashable {
 /// partida ou um jogador a tela empilhada cobre as abas, e o "voltar" retorna
 /// para a aba em que se estava.
 struct RachaDetailView: View {
-    @Environment(\.modelContext) private var context
-    @Bindable var racha: Racha
+    @Environment(RachaStore.self) private var loja
+    let racha: Racha
 
     @State private var tab: RachaTab = .partidas
     @State private var showingNewMatch = false
@@ -202,11 +201,12 @@ struct RachaDetailView: View {
         }
     }
 
-    /// Apaga partidas arrastando a linha para o lado (os gols vão junto).
+    /// Apaga partidas arrastando a linha para o lado (os gols vão junto, já
+    /// que ficam dentro do documento da partida).
     private func deleteMatches(at offsets: IndexSet) {
         let ordered = racha.orderedMatches
         for index in offsets {
-            context.delete(ordered[index])
+            loja.apagar(ordered[index])
         }
     }
 }
@@ -229,9 +229,15 @@ enum FimDePartida {
 /// A detecção mora aqui, e não na LiveMatchView, porque ao encerrar a partida
 /// aquela tela é substituída pela de fim de jogo — o alerta iria embora junto
 /// com ela. Esta view continua na tela nos dois estados.
+///
+/// É aqui também que a partida é salva no servidor. Em vez de cada botão
+/// (começar, pausar, zerar, encerrar, reabrir) lembrar de gravar, esta tela
+/// observa um resumo do que é gravado — `saveSignature` — e manda salvar
+/// sempre que ele muda. Um esquecimento a menos para quem mexer no código.
 struct MatchScreen: View {
     @Environment(\.dismiss) private var dismiss
-    @Bindable var match: Match
+    @Environment(RachaStore.self) private var loja
+    let match: Match
 
     @State private var fim: FimDePartida?
 
@@ -242,6 +248,9 @@ struct MatchScreen: View {
             } else {
                 LiveMatchView(match: match)
             }
+        }
+        .onChange(of: match.saveSignature) { _, _ in
+            loja.salvar(match)
         }
         .onChange(of: match.isGoalLimitReached) { _, chegou in
             if chegou { encerrar(por: .limiteDeGols) }

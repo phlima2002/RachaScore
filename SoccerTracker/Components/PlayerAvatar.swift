@@ -48,7 +48,7 @@ extension String {
 extension UIImage {
     /// Reduz a foto para no máximo `maxSide` pontos no lado maior e devolve
     /// em JPEG. Uma foto da câmera tem vários MB; o avatar não precisa disso.
-    func avatarJPEGData(maxSide: CGFloat = 512, quality: CGFloat = 0.8) -> Data? {
+    func avatarJPEGData(maxSide: CGFloat = 320, quality: CGFloat = 0.7) -> Data? {
         let longest = max(size.width, size.height)
         let scale = min(1, maxSide / longest)
         let target = CGSize(width: size.width * scale, height: size.height * scale)

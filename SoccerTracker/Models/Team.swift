@@ -1,31 +1,33 @@
 import Foundation
-import SwiftData
+import Observation
 
 /// Um dos times fixos do racha. O time mantém os mesmos jogadores em todas
 /// as partidas da noite — é isso que permite dizer "quem venceu mais".
 ///
-/// Assim como `Player`, o time não guarda a lista das próprias partidas:
-/// mandante e visitante seriam duas relações para o mesmo tipo, que o
-/// SwiftData confunde. As partidas são sempre lidas a partir do racha.
-@Model
-final class Team {
-    var id: UUID = UUID()
-    var name: String = ""
+/// No Firestore um time é um documento em
+/// `users/{uid}/rachas/{racha}/teams/{id}`. Os jogadores ficam dentro desse
+/// mesmo documento, numa lista: são poucos, mudam junto com o time e assim
+/// entram e saem numa gravação só.
+@Observable
+final class Team: Identifiable {
+    let id: UUID
+    var name: String
     /// Posição na lista `TeamPalette.colors` — a cor da camisa do time.
-    var colorIndex: Int = 0
+    var colorIndex: Int
     /// Mantém os times na ordem em que foram criados.
-    var createdAt: Date = Date()
+    var createdAt: Date
 
-    var racha: Racha?
-
-    @Relationship(deleteRule: .cascade, inverse: \Player.team)
     var players: [Player] = []
 
-    init(name: String, colorIndex: Int = 0) {
-        self.id = UUID()
+    /// Ligação de volta para o racha. É `weak` para o racha (que guarda os
+    /// times) e o time não ficarem segurando um ao outro para sempre.
+    @ObservationIgnored weak var racha: Racha?
+
+    init(id: UUID = UUID(), name: String, colorIndex: Int = 0, createdAt: Date = Date()) {
+        self.id = id
         self.name = name
         self.colorIndex = colorIndex
-        self.createdAt = Date()
+        self.createdAt = createdAt
     }
 
     /// Os jogadores em ordem alfabética.
@@ -35,7 +37,7 @@ final class Team {
 
     /// Todas as partidas do racha em que este time jogou.
     var allMatches: [Match] {
-        (racha?.matches ?? []).filter { $0.homeTeam?.id == id || $0.awayTeam?.id == id }
+        (racha?.matches ?? []).filter { $0.homeTeamID == id || $0.awayTeamID == id }
     }
 
     /// Só as partidas encerradas deste time.

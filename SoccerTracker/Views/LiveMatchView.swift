@@ -1,13 +1,13 @@
 import SwiftUI
-import SwiftData
 
 /// A partida enquanto está rolando: placar, cronômetro, botões de gol, lista
 /// de gols e elencos.
 ///
-/// O encerramento automático (limite de gols ou tempo) fica na `MatchScreen`;
-/// o botão "Encerrar agora" daqui é só para terminar antes da hora.
+/// O encerramento automático (limite de gols ou tempo) fica na `MatchScreen`,
+/// que também é quem manda salvar a partida no servidor; o botão "Encerrar
+/// agora" daqui é só para terminar antes da hora.
 struct LiveMatchView: View {
-    @Environment(\.modelContext) private var context
+    @Environment(RachaStore.self) private var loja
     @Bindable var match: Match
 
     @State private var goalEntrySide: TeamSide?
@@ -37,7 +37,7 @@ struct LiveMatchView: View {
 
                 if let last = match.timeline.last {
                     Button(role: .destructive) {
-                        context.delete(last)
+                        loja.apagar(last, de: match)
                     } label: {
                         Label("Desfazer último gol (\(last.scorer?.name ?? "desconhecido"))",
                               systemImage: "arrow.uturn.backward")
@@ -79,8 +79,8 @@ struct LiveMatchView: View {
         .sheet(item: $goalEntrySide) { side in
             GoalEntrySheet(match: match, side: side)
         }
-        // Retorno de sucesso: ao entrar um gol novo, vibra e mostra quem
-        // marcou e o placar; ao desfazer, avisa também.
+        // Retorno de sucesso: ao entrar um gol novo, mostra quem marcou e o
+        // placar; ao desfazer, avisa também.
         .onChange(of: match.goals.count) { antes, depois in
             if depois > antes, let gol = match.goals.max(by: { $0.createdAt < $1.createdAt }) {
                 let autor = gol.scorer?.name ?? String(localized: "desconhecido")
@@ -166,7 +166,7 @@ struct LiveMatchView: View {
     private func deleteGoals(at offsets: IndexSet) {
         let ordered = match.timeline
         for index in offsets {
-            context.delete(ordered[index])
+            loja.apagar(ordered[index], de: match)
         }
     }
 }

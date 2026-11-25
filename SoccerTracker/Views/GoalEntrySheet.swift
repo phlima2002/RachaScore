@@ -1,9 +1,8 @@
 import SwiftUI
-import SwiftData
 
 /// Registra um gol: quem fez, quem deu a assistência e, se quiser, o minuto.
 struct GoalEntrySheet: View {
-    @Environment(\.modelContext) private var context
+    @Environment(RachaStore.self) private var loja
     @Environment(\.dismiss) private var dismiss
 
     let match: Match
@@ -127,20 +126,19 @@ struct GoalEntrySheet: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// Salva o gol: cria o `Goal`, liga autor, assistente e partida e fecha
-    /// a folha. O placar se atualiza sozinho, porque é calculado pelos gols.
+    /// Salva o gol e fecha a folha. O gol fica guardado dentro do documento
+    /// da partida, então o que sobe para o servidor é a partida inteira — o
+    /// placar nunca chega num celular antes do gol que o explica. Na tela o
+    /// placar se atualiza sozinho, porque é calculado pelos gols.
     private func save() {
         guard let scorer else { return }
         let goal = Goal(
-            scorer: nil,
-            assister: nil,
+            scorerID: scorer.id,
+            assisterID: isOwnGoal ? nil : assister?.id,
             minute: recordMinute ? minute : 0,
             isOwnGoal: isOwnGoal
         )
-        context.insert(goal)
-        goal.scorer = scorer
-        goal.assister = isOwnGoal ? nil : assister
-        goal.match = match
+        loja.adicionar(goal, em: match)
         dismiss()
     }
 }

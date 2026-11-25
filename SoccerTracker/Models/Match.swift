@@ -1,5 +1,5 @@
 import Foundation
-import SwiftData
+import Observation
 
 /// Situação da partida: rolando ou encerrada.
 enum MatchStatus: String, Codable {
@@ -12,16 +12,21 @@ enum MatchStatus: String, Codable {
 ///
 /// O placar não é guardado — é sempre calculado contando os gols. Assim ele
 /// nunca fica diferente da lista de gols.
-@Model
-final class Match {
-    var id: UUID = UUID()
-    var date: Date = Date()
-    var statusRaw: String = MatchStatus.live.rawValue
+///
+/// No Firestore a partida é um documento em
+/// `users/{uid}/rachas/{racha}/matches/{id}`, e os gols ficam numa lista
+/// dentro dele: um gol nunca existe sozinho, e gravar os dois juntos evita o
+/// placar aparecer num celular antes do gol que o explica.
+@Observable
+final class Match: Identifiable {
+    let id: UUID
+    var date: Date
+    var statusRaw: String
 
     /// Copiados das regras do racha ao criar a partida; dá para mudar só
     /// nesta partida.
-    var goalLimit: Int = 3
-    var lengthMinutes: Int = 8
+    var goalLimit: Int
+    var lengthMinutes: Int
 
     /// Horário exato em que o cronômetro chega a zero. Fica nil enquanto a
     /// partida está pausada ou ainda não começou.
@@ -30,25 +35,34 @@ final class Match {
     /// "nunca começou" — ou seja, o tempo inteiro.
     var timerRemaining: Double?
 
-    var racha: Racha?
-    var homeTeam: Team?
-    var awayTeam: Team?
+    /// Os dois times são guardados pelo id, e não pelo objeto: é assim que
+    /// eles viajam no documento, e o time em si já está no racha.
+    var homeTeamID: UUID?
+    var awayTeamID: UUID?
 
-    @Relationship(deleteRule: .cascade, inverse: \Goal.match)
     var goals: [Goal] = []
 
-    init(homeTeam: Team?, awayTeam: Team?, goalLimit: Int, lengthMinutes: Int, date: Date = Date()) {
-        self.id = UUID()
-        self.homeTeam = homeTeam
-        self.awayTeam = awayTeam
+    @ObservationIgnored weak var racha: Racha?
+
+    init(
+        id: UUID = UUID(),
+        homeTeam: Team?,
+        awayTeam: Team?,
+        goalLimit: Int,
+        lengthMinutes: Int,
+        date: Date = Date()
+    ) {
+        self.id = id
+        self.homeTeamID = homeTeam?.id
+        self.awayTeamID = awayTeam?.id
         self.goalLimit = goalLimit
         self.lengthMinutes = lengthMinutes
         self.date = date
         self.statusRaw = MatchStatus.live.rawValue
     }
 
-    /// O SwiftData guarda o status como texto (`statusRaw`); esta propriedade
-    /// converte de/para o enum, que é mais seguro de usar no código.
+    /// O status viaja como texto no documento; esta propriedade converte
+    /// de/para o enum, que é mais seguro de usar no código.
     var status: MatchStatus {
         get { MatchStatus(rawValue: statusRaw) ?? .live }
         set { statusRaw = newValue.rawValue }
@@ -58,11 +72,30 @@ final class Match {
 
     var formatSummary: String { "\(goalLimit) · \(lengthMinutes)" }
 
+    /// Tudo que é gravado no documento da partida, junto num texto só. A tela
+    /// da partida observa este valor: mudou alguma coisa, a `RachaStore` salva.
+    /// Assim os botões (cronômetro, encerrar, reabrir) não precisam lembrar de
+    /// salvar cada um por conta própria.
+    var saveSignature: String {
+        let fim = timerEndsAt.map { String($0.timeIntervalSince1970) } ?? "-"
+        let resto = timerRemaining.map { String($0) } ?? "-"
+        return "\(statusRaw)|\(goalLimit)|\(lengthMinutes)|\(fim)|\(resto)|\(goals.count)"
+    }
+
     // MARK: - Times
 
     /// O time de um lado (mandante ou visitante).
     func team(_ side: TeamSide) -> Team? {
-        side == .home ? homeTeam : awayTeam
+        resolveTeam(side == .home ? homeTeamID : awayTeamID)
+    }
+
+    var homeTeam: Team? { resolveTeam(homeTeamID) }
+    var awayTeam: Team? { resolveTeam(awayTeamID) }
+
+    /// Acha o time dentro do racha pelo id guardado na partida.
+    private func resolveTeam(_ teamID: UUID?) -> Team? {
+        guard let teamID else { return nil }
+        return racha?.teams.first { $0.id == teamID }
     }
 
     func teamName(_ side: TeamSide) -> String {
@@ -71,8 +104,8 @@ final class Match {
 
     /// De que lado um time está nesta partida (ou nil, se não está jogando).
     func side(of team: Team) -> TeamSide? {
-        if team.id == homeTeam?.id { return .home }
-        if team.id == awayTeam?.id { return .away }
+        if team.id == homeTeamID { return .home }
+        if team.id == awayTeamID { return .away }
         return nil
     }
 
@@ -129,7 +162,7 @@ final class Match {
     // O cronômetro não conta segundo a segundo. Ao dar play, guarda o horário
     // em que o tempo vai acabar (`timerEndsAt`); o que falta é sempre "esse
     // horário menos agora". Por isso o tempo continua certo mesmo se o app for
-    // fechado ou ficar em segundo plano no meio da partida.
+    // fechado, ficar em segundo plano — ou for aberto em outro celular.
 
     var totalSeconds: Double { Double(lengthMinutes * 60) }
 

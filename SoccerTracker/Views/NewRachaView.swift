@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 /// Rascunho de um jogador enquanto o racha ainda está sendo montado.
 /// Só vira um `Player` de verdade quando a pessoa toca em "Criar".
@@ -19,9 +18,8 @@ struct DraftTeam: Identifiable {
 /// Criar um racha: nome, local, regras e os times que vão jogar todas as
 /// partidas da noite.
 struct NewRachaView: View {
-    @Environment(\.modelContext) private var context
+    @Environment(RachaStore.self) private var loja
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \Racha.date, order: .reverse) private var previousRachas: [Racha]
 
     let ownerID: String?
     var onCreate: (Racha) -> Void
@@ -35,9 +33,9 @@ struct NewRachaView: View {
         DraftTeam(name: "", colorIndex: 1)
     ]
 
-    /// O último racha desta conta, para oferecer "reaproveitar os times".
+    /// O último racha da conta, para oferecer "reaproveitar os times".
     private var lastRacha: Racha? {
-        previousRachas.first { $0.ownerID == ownerID }
+        loja.rachas.first
     }
 
     private var namedTeamCount: Int {
@@ -148,30 +146,30 @@ struct NewRachaView: View {
         }
     }
 
-    /// Transforma o rascunho em dados de verdade: cria o `Racha`, os `Team`
-    /// e os `Player` no banco (pulando times e jogadores sem nome), depois
-    /// fecha a folha e abre o racha novo.
+    /// Transforma o rascunho em dados de verdade: a loja grava o racha e os
+    /// times no Firestore numa operação só (ou tudo entra, ou nada entra) e
+    /// devolve o racha já pronto para abrir.
     private func create() {
-        let racha = Racha(
-            name: name.trimmedText,
-            ownerID: ownerID,
-            venue: venue.trimmedText,
-            goalLimit: goalLimit,
-            lengthMinutes: lengthMinutes
-        )
-        context.insert(racha)
-
-        for draft in teams where !draft.name.trimmedText.isEmpty {
-            let team = Team(name: draft.name.trimmedText, colorIndex: draft.colorIndex)
-            context.insert(team)
-            team.racha = racha
-
-            for draftPlayer in draft.players where !draftPlayer.name.trimmedText.isEmpty {
-                let player = Player(name: draftPlayer.name.trimmedText)
-                context.insert(player)
-                player.team = team
+        let rascunhos = teams
+            .filter { !$0.name.trimmedText.isEmpty }
+            .map { time in
+                RascunhoDeTime(
+                    nome: time.name.trimmedText,
+                    cor: time.colorIndex,
+                    jogadores: time.players
+                        .map { $0.name.trimmedText }
+                        .filter { !$0.isEmpty }
+                )
             }
-        }
+
+        guard let racha = loja.criarRacha(
+            nome: name.trimmedText,
+            dono: ownerID,
+            local: venue.trimmedText,
+            limiteGols: goalLimit,
+            duracaoMinutos: lengthMinutes,
+            times: rascunhos
+        ) else { return }
 
         onCreate(racha)
         dismiss()

@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 import PhotosUI
 import AVFoundation
 
@@ -9,7 +8,12 @@ import AVFoundation
 /// galeria. A galeria usa o `PhotosPicker`, que não pede permissão (o sistema
 /// só entrega a foto escolhida); a câmera pede, com o texto que está em
 /// `NSCameraUsageDescription` nas configurações do projeto.
+///
+/// A foto não vai junto com o resto do jogador: ela fica num documento só
+/// dela, em `photos/{jogador}`. Assim trocar uma foto não reenvia o time
+/// inteiro, e o documento do time continua leve.
 struct PlayerDetailView: View {
+    @Environment(RachaStore.self) private var loja
     @Bindable var player: Player
 
     @State private var showingCamera = false
@@ -52,7 +56,7 @@ struct PlayerDetailView: View {
 
                     if player.photoData != nil {
                         Button(role: .destructive) {
-                            withAnimation { player.photoData = nil }
+                            withAnimation { loja.salvarFoto(nil, de: player) }
                             aviso = .sucesso(String(localized: "Foto removida"))
                         } label: {
                             Text("Remover foto")
@@ -92,6 +96,11 @@ struct PlayerDetailView: View {
         }
         .navigationTitle(player.name)
         .navigationBarTitleDisplayMode(.inline)
+        // O jogador é gravado dentro do documento do time, então mudar o nome
+        // dele é salvar o time. A loja espera a pessoa parar de digitar.
+        .onChange(of: player.name) { _, _ in
+            if let time = player.team { loja.salvar(time) }
+        }
         .fullScreenCover(isPresented: $showingCamera) {
             CameraPicker { image in
                 setPhoto(image)
@@ -134,9 +143,9 @@ struct PlayerDetailView: View {
         }
     }
 
-    /// Reduz a foto e salva no jogador.
+    /// Reduz a foto e manda para o servidor.
     private func setPhoto(_ image: UIImage) {
-        withAnimation { player.photoData = image.avatarJPEGData() }
+        withAnimation { loja.salvarFoto(image.avatarJPEGData(), de: player) }
         aviso = .sucesso(String(localized: "Foto atualizada"))
     }
 

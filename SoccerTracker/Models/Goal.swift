@@ -1,31 +1,52 @@
 import Foundation
-import SwiftData
+import Observation
 
 /// Um gol de uma partida: quem fez, quem deu a assistência (opcional), o
 /// minuto e se foi gol contra.
-@Model
-final class Goal {
-    var id: UUID = UUID()
+///
+/// Autor e assistente são guardados pelo id do jogador, do mesmo jeito que
+/// viajam no documento da partida. O objeto `Player` é procurado no racha na
+/// hora de mostrar na tela.
+@Observable
+final class Goal: Identifiable {
+    let id: UUID
 
     /// Minuto do gol. 0 significa que o minuto não foi anotado.
-    var minute: Int = 0
-    var isOwnGoal: Bool = false
+    var minute: Int
+    var isOwnGoal: Bool
 
     /// Momento em que o gol foi registrado. Desempata a ordem quando dois
     /// gols têm o mesmo minuto.
-    var createdAt: Date = Date()
+    var createdAt: Date
 
-    var match: Match?
-    var scorer: Player?
-    var assister: Player?
+    var scorerID: UUID?
+    var assisterID: UUID?
 
-    init(scorer: Player?, assister: Player? = nil, minute: Int = 0, isOwnGoal: Bool = false) {
-        self.id = UUID()
+    @ObservationIgnored weak var match: Match?
+
+    init(
+        id: UUID = UUID(),
+        scorerID: UUID?,
+        assisterID: UUID? = nil,
+        minute: Int = 0,
+        isOwnGoal: Bool = false,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.scorerID = scorerID
+        self.assisterID = assisterID
         self.minute = minute
         self.isOwnGoal = isOwnGoal
-        self.createdAt = Date()
-        self.scorer = scorer
-        self.assister = assister
+        self.createdAt = createdAt
+    }
+
+    var scorer: Player? { resolvePlayer(scorerID) }
+    var assister: Player? { resolvePlayer(assisterID) }
+
+    /// Acha o jogador no racha da partida pelo id guardado no gol.
+    private func resolvePlayer(_ playerID: UUID?) -> Player? {
+        guard let playerID, let racha = match?.racha else { return nil }
+        return racha.allPlayers.first { $0.id == playerID }
     }
 
     /// Para qual lado o gol conta. Descobre o time de quem chutou e, se for
