@@ -14,10 +14,10 @@ final class Racha {
     var date: Date = Date()
     var venue: String = ""
 
-    /// O `Account.id` do dono deste racha. É guardado como um id simples, e
-    /// não como relação, para o filtro "cada conta vê só os seus rachas" ser
-    /// uma comparação direta.
-    var ownerID: UUID?
+    /// O UID do Firebase de quem é dono deste racha. É texto, e não relação,
+    /// para o filtro "cada conta vê só os seus rachas" ser uma comparação
+    /// direta — e é o mesmo valor que as regras do Firestore conferem.
+    var ownerID: String?
 
     /// Regras padrão que toda partida nova deste racha herda.
     var goalLimit: Int = 3
@@ -31,7 +31,7 @@ final class Racha {
 
     init(
         name: String,
-        ownerID: UUID?,
+        ownerID: String?,
         venue: String = "",
         goalLimit: Int = 3,
         lengthMinutes: Int = 8,

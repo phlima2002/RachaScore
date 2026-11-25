@@ -23,7 +23,7 @@ struct NewRachaView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Racha.date, order: .reverse) private var previousRachas: [Racha]
 
-    let ownerID: UUID?
+    let ownerID: String?
     var onCreate: (Racha) -> Void
 
     @State private var name = ""

@@ -1,11 +1,12 @@
 import SwiftUI
-import SwiftData
 
 /// Tela de login: entrar numa conta que já existe ou criar uma nova.
 struct AuthView: View {
-    @Environment(\.modelContext) private var context
     @Environment(AuthSession.self) private var session
-    @Query(sort: \Account.createdAt) private var accounts: [Account]
+
+    /// Lembra se alguém já criou conta neste aparelho — serve só para abrir
+    /// no modo certo: cadastro na primeira vez, login depois.
+    private static let jaCriouContaKey = "jaCriouContaNesteAparelho"
 
     private enum Mode {
         case signIn
@@ -118,7 +119,7 @@ struct AuthView: View {
                         .contentShape(Rectangle())
                 }
 
-                Text("Sua conta fica só neste celular. Nada é enviado para lugar nenhum.")
+                Text("Sua conta fica no servidor do app. A senha é guardada pelo Firebase — o app nunca vê nem salva ela.")
                     .font(.caption2)
                     .foregroundStyle(Color.textoSecundario)
                     .multilineTextAlignment(.center)
@@ -131,7 +132,9 @@ struct AuthView: View {
         .background(Color(.systemGroupedBackground))
         .scrollDismissesKeyboard(.interactively)
         .onAppear {
-            if accounts.isEmpty { mode = .signUp }
+            if !UserDefaults.standard.bool(forKey: Self.jaCriouContaKey) {
+                mode = .signUp
+            }
         }
         .animation(.snappy, value: isSignUp)
     }
@@ -253,19 +256,18 @@ struct AuthView: View {
         }
     }
 
-    ///Cadastro valida nome, email, senha, se algo der erro, mostra mensagem correspondente
+    /// Cadastro. As checagens simples ficam aqui, para a pessoa ter resposta
+    /// imediata sem gastar uma ida ao servidor; o resto (e-mail já cadastrado,
+    /// por exemplo) só o Firebase sabe responder.
     private func signUp() async -> String? {
-        let trimmedName = name.trimmedText
-        let key = Account.key(for: email)
+        let nomeLimpo = name.trimmedText
+        let emailLimpo = email.trimmedText
 
-        if trimmedName.isEmpty {
+        if nomeLimpo.isEmpty {
             return String(localized: "Digite seu nome.")
         }
-        if !isValidEmail(key) {
+        if !isValidEmail(emailLimpo.lowercased()) {
             return String(localized: "Digite um e-mail válido.")
-        }
-        if accounts.contains(where: { $0.emailKey == key }) {
-            return String(localized: "Já existe uma conta com esse e-mail.")
         }
         if password.count < 6 {
             return String(localized: "A senha precisa de pelo menos 6 caracteres.")
@@ -274,48 +276,30 @@ struct AuthView: View {
             return String(localized: "As senhas não são iguais.")
         }
 
-        // O hash da senha (60.000 repetições) é calculado fora da linha
-        // principal, para a tela não travar enquanto o botão mostra o spinner.
-        let salt = PasswordHasher.makeSalt()
-        let senha = password
-        let hash = await Task.detached { PasswordHasher.hash(senha, salt: salt) }.value
-
-        let account = Account(
-            name: trimmedName,
-            email: email.trimmedText,
-            salt: salt,
-            hash: hash
-        )
-        context.insert(account)
-        session.signIn(as: account)
-        return nil
+        do {
+            try await session.criarConta(nome: nomeLimpo, email: emailLimpo, senha: password)
+            UserDefaults.standard.set(true, forKey: Self.jaCriouContaKey)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 
-    /// Login: procura a conta pelo e-mail e confere a senha. Devolve a
-    /// mensagem de erro, ou nil quando dá certo.
+    /// Login. Quem confere a senha é o Firebase: ela sai daqui direto para
+    /// ele e nunca é guardada no aparelho.
     private func signIn() async -> String? {
-        let key = Account.key(for: email)
+        let emailLimpo = email.trimmedText
 
-        if key.isEmpty || password.isEmpty {
+        if emailLimpo.isEmpty || password.isEmpty {
             return String(localized: "Preencha o e-mail e a senha.")
         }
-        let conta = accounts.first(where: { $0.emailKey == key })
-        var senhaConfere = false
-        if let conta {
-            // Conferência da senha fora da linha principal (mesmo motivo do cadastro).
-            let senha = password, salt = conta.passwordSalt, esperado = conta.passwordHash
-            senhaConfere = await Task.detached {
-                PasswordHasher.verify(senha, salt: salt, expected: esperado)
-            }.value
-        }
-        guard let account = conta, senhaConfere else {
-            // A mesma mensagem para e-mail inexistente e senha errada, para
-            // ninguém usar o login para descobrir quais e-mails têm conta.
-            return String(localized: "E-mail ou senha incorretos.")
-        }
 
-        session.signIn(as: account)
-        return nil
+        do {
+            try await session.entrar(email: emailLimpo, senha: password)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 
     /// Checagem simples de e-mail: tem algo antes do "@" e um domínio com

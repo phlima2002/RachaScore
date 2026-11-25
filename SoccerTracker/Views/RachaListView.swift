@@ -8,7 +8,7 @@ struct RachaListView: View {
     @Environment(AuthSession.self) private var session
     @Query(sort: \Racha.date, order: .reverse) private var allRachas: [Racha]
 
-    let account: Account
+    let usuario: UsuarioLogado
 
     @State private var showingNewRacha = false
     @State private var pendingRacha: Racha?
@@ -21,7 +21,7 @@ struct RachaListView: View {
     /// Só os rachas desta conta. O filtro é feito aqui, e não na busca do
     /// banco, porque são poucos rachas por celular e assim a busca fica simples.
     private var rachas: [Racha] {
-        allRachas.filter { $0.ownerID == account.id }
+        allRachas.filter { $0.ownerID == usuario.id }
     }
 
     var body: some View {
@@ -31,7 +31,7 @@ struct RachaListView: View {
                     ContentUnavailableView {
                         Label("Nenhum racha ainda", systemImage: "soccerball")
                     } description: {
-                        Text("Oi \(account.shortName) — crie um racha, monte os times, e todas as partidas da noite ficam dentro dele.")
+                        Text("Oi \(usuario.primeiroNome) — crie um racha, monte os times, e todas as partidas da noite ficam dentro dele.")
                     } actions: {
                         Button("Novo racha") { showingNewRacha = true }
                             .buttonStyle(.principal)
@@ -55,7 +55,7 @@ struct RachaListView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Section(account.email) {
+                        Section(usuario.email) {
                             Button(role: .destructive) {
                                 confirmingSignOut = true
                             } label: {
@@ -67,9 +67,9 @@ struct RachaListView: View {
                         // sem precisar lembrar o significado do ícone.
                         HStack(spacing: Espaco.xs) {
                             Image(systemName: "person.crop.circle")
-                            Text(account.shortName)
+                            Text(usuario.primeiroNome)
                         }
-                        .accessibilityLabel(String(localized: "Conta de \(account.name)"))
+                        .accessibilityLabel(String(localized: "Conta de \(usuario.nome)"))
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -81,11 +81,11 @@ struct RachaListView: View {
                 }
             }
             .confirmationDialog(
-                String(localized: "Sair da conta de \(account.name)?"),
+                String(localized: "Sair da conta de \(usuario.nome)?"),
                 isPresented: $confirmingSignOut,
                 titleVisibility: .visible
             ) {
-                Button("Sair", role: .destructive) { session.signOut() }
+                Button("Sair", role: .destructive) { try? session.sair() }
                 Button("Cancelar", role: .cancel) { }
             } message: {
                 Text("Seus rachas ficam neste celular — é só entrar de novo que eles voltam.")
@@ -105,7 +105,7 @@ struct RachaListView: View {
                 Text("Também serão apagados \(pluralized(racha.matches.count, "partida", "partidas")) e \(pluralized(racha.totalGoals, "gol", "gols")). Isso não pode ser desfeito.")
             }
             .sheet(isPresented: $showingNewRacha) {
-                NewRachaView(ownerID: account.id) { racha in
+                NewRachaView(ownerID: usuario.id) { racha in
                     pendingRacha = racha
                     aviso = .sucesso(String(localized: "Racha criado"))
                 }

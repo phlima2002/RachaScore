@@ -1,3 +1,4 @@
+import FirebaseCore
 import SwiftUI
 import SwiftData
 
@@ -6,12 +7,18 @@ import SwiftData
 struct SoccerTrackerApp: App {
     private let container: ModelContainer
     /// Quem está logado; é repassada para todas as telas pelo `.environment`.
-    @State private var session = AuthSession()
+    @State private var session: AuthSession
 
-    /// Inicialização do banco de dados SwiftData com os 6 tipos de dados.
     init() {
+        // O Firebase precisa ser ligado antes de qualquer coisa que fale com
+        // ele. Por isso a sessão é criada aqui dentro, logo depois, e não como
+        // valor padrão da propriedade: assim a ordem fica garantida.
+        FirebaseApp.configure()
+        _session = State(initialValue: AuthSession())
+
+        // Banco local do SwiftData. Por enquanto ele ainda guarda os rachas;
+        // a autenticação já saiu daqui e foi para o Firebase.
         let schema = Schema([
-            Account.self,
             Racha.self,
             Team.self,
             Player.self,

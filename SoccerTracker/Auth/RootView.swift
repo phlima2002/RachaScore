@@ -1,22 +1,28 @@
 import SwiftUI
-import SwiftData
 
 /// O "porteiro" do app: se tem alguém logado, mostra a lista de rachas;
 /// se não, mostra a tela de login.
 struct RootView: View {
     @Environment(AuthSession.self) private var session
-    @Query private var accounts: [Account]
-
-    private var signedInAccount: Account? {
-        guard let id = session.accountID else { return nil }
-        return accounts.first { $0.id == id }
-    }
 
     var body: some View {
-        if let account = signedInAccount {
-            RachaListView(account: account)
-        } else {
-            AuthView()
+        Group {
+            if session.verificandoSessao {
+                // Enquanto o Firebase confere se já havia alguém logado.
+                // Sem isso a tela de login apareceria por um instante antes
+                // de a sessão salva ser reconhecida.
+                ProgressView()
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(.systemGroupedBackground))
+            } else if let usuario = session.usuario {
+                RachaListView(usuario: usuario)
+            } else {
+                AuthView()
+            }
         }
+        .task { session.comecarAObservar() }
+        .animation(.snappy, value: session.usuario)
+        .animation(.snappy, value: session.verificandoSessao)
     }
 }
