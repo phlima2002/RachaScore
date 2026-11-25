@@ -22,6 +22,8 @@ struct RachaDetailView: View {
     @State private var tab: RachaTab = .partidas
     @State private var showingNewMatch = false
     @State private var pendingMatch: Match?
+    @State private var editandoRacha = false
+    @State private var adicionandoTime = false
 
     var body: some View {
         TabView(selection: $tab) {
@@ -40,6 +42,21 @@ struct RachaDetailView: View {
         }
         .navigationTitle(racha.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    editandoRacha = true
+                } label: {
+                    Label("Editar racha", systemImage: "pencil")
+                }
+            }
+        }
+        .sheet(isPresented: $editandoRacha) {
+            EditRachaView(racha: racha)
+        }
+        .sheet(isPresented: $adicionandoTime) {
+            NewTeamView(racha: racha)
+        }
         .sheet(isPresented: $showingNewMatch) {
             NewMatchView(racha: racha) { match in
                 pendingMatch = match
@@ -181,6 +198,19 @@ struct RachaDetailView: View {
                         Text(pluralized(team.players.count, "jogador", "jogadores"))
                     }
                 }
+            }
+
+            Section {
+                Button {
+                    adicionandoTime = true
+                } label: {
+                    Label("Adicionar time", systemImage: "plus.circle")
+                }
+                .disabled(racha.teams.count >= 6)
+            } footer: {
+                Text(racha.teams.count >= 6
+                     ? "São no máximo seis times por racha."
+                     : "Para tirar um time do racha, abra Editar time.")
             }
         }
     }

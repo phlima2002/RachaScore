@@ -357,6 +357,40 @@ final class RachaStore {
         agendar("time-\(time.id)") { try await referencia.setData(campos) }
     }
 
+    /// Acrescenta um time a um racha que já existe — alguém chegou com gente
+    /// suficiente para um terceiro time, por exemplo.
+    @discardableResult
+    func adicionarTime(nome: String, cor: Int, em racha: Racha) -> Team {
+        let time = Team(name: nome, colorIndex: cor)
+        time.racha = racha
+        racha.teams.append(time)
+
+        if let referencia = timesRef(racha)?.document(time.id.uuidString) {
+            recemCriados.insert(referencia.path)
+            referencia.setData(time.camposFirestore) { [weak self] falha in
+                if let falha { self?.erro = self?.mensagem(falha) }
+            }
+        }
+        return time
+    }
+
+    /// Tira um time do racha. As partidas em que ele jogou vão junto: sem um
+    /// dos lados elas não querem dizer mais nada, e deixá-las só sujaria a
+    /// classificação com um adversário que não existe.
+    func apagar(_ time: Team) {
+        guard let racha = time.racha else { return }
+
+        for partida in racha.matches where partida.homeTeamID == time.id || partida.awayTeamID == time.id {
+            apagar(partida)
+        }
+        for jogador in time.players {
+            apagarFoto(de: jogador, em: racha)
+        }
+
+        racha.teams.removeAll { $0.id == time.id }
+        timesRef(racha)?.document(time.id.uuidString).delete()
+    }
+
     @discardableResult
     func adicionarJogador(_ nome: String, em time: Team) -> Player {
         let jogador = Player(name: nome)

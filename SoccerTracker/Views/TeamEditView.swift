@@ -8,10 +8,13 @@ import SwiftUI
 /// gravação só, em vez de uma por letra.
 struct TeamEditView: View {
     @Environment(RachaStore.self) private var loja
+    @Environment(\.dismiss) private var dismiss
     @Bindable var team: Team
 
     @State private var newPlayerName = ""
     @FocusState private var isAddFieldFocused: Bool
+    /// A pessoa pediu para tirar o time do racha; abre a confirmação.
+    @State private var confirmandoRemocao = false
     /// Jogador que a pessoa pediu para apagar; abre a confirmação.
     @State private var jogadorParaApagar: Player?
     @State private var aviso: Aviso?
@@ -71,6 +74,16 @@ struct TeamEditView: View {
             } footer: {
                 Text("Toque num jogador para pôr a foto. Apagar um jogador também apaga os gols e as assistências dele.")
             }
+
+            Section {
+                Button(role: .destructive) {
+                    confirmandoRemocao = true
+                } label: {
+                    Label("Remover time do racha", systemImage: "trash")
+                }
+            } footer: {
+                Text("As partidas em que este time jogou também somem — sem um dos lados elas não dizem mais nada.")
+            }
         }
         .navigationTitle(team.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -94,7 +107,29 @@ struct TeamEditView: View {
                 Text("Isso não pode ser desfeito.")
             }
         }
+        .confirmationDialog(
+            String(localized: "Remover o \(team.name) do racha?"),
+            isPresented: $confirmandoRemocao,
+            titleVisibility: .visible
+        ) {
+            Button("Remover time", role: .destructive) { removerTime() }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            let partidas = team.allMatches.count
+            if partidas > 0 {
+                Text("Vão junto \(pluralized(team.players.count, "jogador", "jogadores")) e \(pluralized(partidas, "partida", "partidas")), com os gols delas. Isso não pode ser desfeito.")
+            } else {
+                Text("Vão junto \(pluralized(team.players.count, "jogador", "jogadores")). Isso não pode ser desfeito.")
+            }
+        }
         .aviso($aviso)
+    }
+
+    /// Tira o time do racha e volta para a tela anterior — esta tela é a do
+    /// time, então ela não faz mais sentido depois.
+    private func removerTime() {
+        loja.apagar(team)
+        dismiss()
     }
 
     /// Adiciona o jogador digitado e deixa o campo pronto para o próximo.

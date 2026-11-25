@@ -95,6 +95,9 @@ Racha  ──┬── Team ── Player
 - Build the teams: name, shirt colour, and a squad each. Up to six teams. The
   racha and all its teams go up in a single batched write — either the whole
   kickabout exists or none of it does.
+- Nothing is set in stone: *Editar racha* changes the name, venue and rules
+  later, teams can be added once the night is under way, and removing a team
+  takes its matches with it — without one side they don't mean anything.
 - "Reuse the teams from last time" copies the whole setup from your last
   kickabout, so a regular game is a few taps.
 
@@ -186,8 +189,10 @@ SoccerTracker/
 ├── Views/
 │   ├── RachaListView.swift     root list of kickabouts
 │   ├── NewRachaView.swift      name, rules, teams and squads
+│   ├── EditRachaView.swift     rename a kickabout, change venue and rules
 │   ├── RachaDetailView.swift   matches, teams, stats — and MatchScreen, which
 │   │                           watches for the end of a match and saves it
+│   ├── NewTeamView.swift       add a team to a kickabout already under way
 │   ├── NewMatchView.swift      pick two teams
 │   ├── LiveMatchView.swift     scoreboard, clock, goal log
 │   ├── GoalEntrySheet.swift    scorer / assister / minute
