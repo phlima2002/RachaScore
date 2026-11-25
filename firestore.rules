@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Regras de segurança do Firestore do RachaScore.
+//
+// Todo dado do app mora debaixo de users/{uid}, então uma regra só já garante
+// o que antes era feito no código: cada conta enxerga e mexe apenas nos
+// próprios rachas, times, jogadores, partidas e gols.
+//
+// Isso importa porque o repositório é público: o GoogleService-Info.plist fica
+// visível para qualquer um. Ele não é uma senha — é identificação do projeto —
+// e quem protege o banco são estas regras. Com o banco em "modo de teste"
+// (allow read, write: if true), qualquer pessoa que achasse o repositório
+// poderia ler e apagar tudo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid} {
+      // O próprio perfil: só o dono lê e escreve.
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      // E tudo que está pendurado nele — rachas, times, jogadores, partidas,
+      // gols — segue a mesma regra, em qualquer nível de profundidade.
+      match /{documento=**} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+  }
+}
