@@ -47,29 +47,39 @@ struct NewRachaView: View {
         !name.trimmedText.isEmpty && namedTeamCount >= 2
     }
 
+    /// O que falta para o "Criar" funcionar, escrito por extenso. Aparece no
+    /// rodapé enquanto o botão está apagado, para a pessoa não ficar tocando
+    /// num botão que não responde sem saber por quê.
+    private var oQueFalta: String? {
+        var faltas: [String] = []
+        if name.trimmedText.isEmpty {
+            faltas.append(String(localized: "dar um nome ao racha"))
+        }
+        if namedTeamCount < 2 {
+            faltas.append(String(localized: "dar nome a pelo menos dois times"))
+        }
+        guard !faltas.isEmpty else { return nil }
+        return String(localized: "Para criar, falta \(faltas.joined(separator: " e ")).")
+    }
+
     var body: some View {
         NavigationStack {
             Form {
-                Section("Racha") {
+                Section {
                     CampoRotulado(rotulo: String(localized: "Nome do racha"), texto: $name, exemplo: String(localized: "Racha de quinta"))
                         .textInputAutocapitalization(.sentences)
                     CampoRotulado(rotulo: String(localized: "Local (opcional)"), texto: $venue, exemplo: String(localized: "Arena Society"))
                         .textInputAutocapitalization(.words)
+                } header: {
+                    Text("Racha")
+                } footer: {
+                    if let oQueFalta {
+                        Label(oQueFalta, systemImage: "info.circle")
+                    }
                 }
 
                 Section {
-                    Picker("Gols", selection: $goalLimit) {
-                        Text("2 gols").tag(2)
-                        Text("3 gols").tag(3)
-                    }
-                    .pickerStyle(.segmented)
-
-                    Picker("Minutos", selection: $lengthMinutes) {
-                        ForEach([7, 8, 9, 10], id: \.self) { minutes in
-                            Text("\(minutes) min").tag(minutes)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    SeletorDeRegras(limiteGols: $goalLimit, duracaoMinutos: $lengthMinutes)
                 } header: {
                     Text("Toda partida termina em")
                 } footer: {

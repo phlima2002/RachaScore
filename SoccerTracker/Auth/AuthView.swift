@@ -27,6 +27,8 @@ struct AuthView: View {
     /// está carregando e ignora toques repetidos.
     @State private var isWorking = false
     @FocusState private var focusedField: Field?
+    /// O ícone do topo cresce junto com a fonte escolhida nos Ajustes.
+    @ScaledMetric(relativeTo: .largeTitle) private var tamanhoDoIcone: CGFloat = 46
 
     private var isSignUp: Bool { mode == .signUp }
 
@@ -144,8 +146,9 @@ struct AuthView: View {
     private var header: some View {
         VStack(spacing: Espaco.m) {
             Image(systemName: "soccerball")
-                .font(.system(size: 46))
+                .font(.system(size: tamanhoDoIcone))
                 .foregroundStyle(.tint)
+                .accessibilityHidden(true) // decorativo: o título já diz o nome do app
             Text("RachaScore")
                 .font(.largeTitle.weight(.bold))
             Text(isSignUp ? "Crie uma conta para guardar seus rachas." : "Entre para ver seus rachas.")
@@ -252,6 +255,11 @@ struct AuthView: View {
                 erro = await signIn()
             }
             withAnimation(.snappy) { errorMessage = erro }
+            // O erro aparece na tela e também é lido pelo VoiceOver, para quem
+            // não está vendo a mensagem vermelha (WCAG 3.3.1 e 4.1.3).
+            if let erro {
+                UIAccessibility.post(notification: .announcement, argument: erro)
+            }
             isWorking = false
         }
     }

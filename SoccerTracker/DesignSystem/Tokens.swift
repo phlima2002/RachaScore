@@ -83,6 +83,10 @@ struct BotaoPrincipalStyle: ButtonStyle {
         }
         .font(.body.weight(.semibold))
         .foregroundStyle(Color.textoSobreDestaque)
+        // Folga em cima e embaixo: com a fonte grande o texto passa dos 50
+        // pontos e encostava na borda do botão. No tamanho normal não muda
+        // nada, porque o mínimo de 50 continua valendo.
+        .padding(.vertical, Espaco.s)
         .frame(maxWidth: .infinity, minHeight: 50)
         .padding(.horizontal, Espaco.l)
         .background(Color.destaque, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -128,34 +132,45 @@ struct SeletorDeCor: View {
     @Binding var selecionada: Int
 
     var body: some View {
-        HStack(spacing: Espaco.xs) {
-            ForEach(TeamPalette.colors.indices, id: \.self) { indice in
-                let escolhida = indice == selecionada
-                Button {
-                    selecionada = indice
-                } label: {
-                    ZStack {
-                        TeamColorCircle(color: TeamPalette.colors[indice], size: 30)
-                        if escolhida {
-                            Image(systemName: "checkmark")
-                                .font(.footnote.weight(.bold))
-                                .foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: Espaco.xs) {
+            HStack(spacing: Espaco.xs) {
+                ForEach(TeamPalette.colors.indices, id: \.self) { indice in
+                    let escolhida = indice == selecionada
+                    Button {
+                        selecionada = indice
+                    } label: {
+                        ZStack {
+                            TeamColorCircle(color: TeamPalette.colors[indice], size: 30)
+                            if escolhida {
+                                Image(systemName: "checkmark")
+                                    .font(.footnote.weight(.bold))
+                                    .foregroundStyle(.white)
+                            }
                         }
+                        .frame(width: areaMinimaDeToque, height: areaMinimaDeToque)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(Color.primary, lineWidth: escolhida ? 2 : 0)
+                                .frame(width: 38, height: 38)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .frame(width: areaMinimaDeToque, height: areaMinimaDeToque)
-                    .overlay {
-                        Circle()
-                            .strokeBorder(Color.primary, lineWidth: escolhida ? 2 : 0)
-                            .frame(width: 38, height: 38)
-                    }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(TeamPalette.nomes[indice])
+                    .accessibilityAddTraits(escolhida ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(TeamPalette.nomes[indice])
-                .accessibilityAddTraits(escolhida ? .isSelected : [])
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            // O nome da cor escolhida, por escrito. Na simulação de daltonismo,
+            // azul e roxo ficam praticamente iguais (deuteranopia), assim como
+            // laranja e vermelho — o nome tira a dúvida. O VoiceOver já lê o
+            // nome em cada botão, por isso este texto fica escondido dele.
+            Text(TeamPalette.nomes[min(max(selecionada, 0), TeamPalette.nomes.count - 1)])
+                .font(.caption)
+                .foregroundStyle(Color.textoSecundario)
+                .accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

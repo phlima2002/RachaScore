@@ -6,6 +6,12 @@ import SwiftUI
 struct RachaStatsView: View {
     @Bindable var racha: Racha
 
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
+    /// Larguras que crescem com a fonte (com números fixos, "Pts" e "+10"
+    /// eram cortados nos tamanhos grandes).
+    @ScaledMetric(relativeTo: .subheadline) private var larguraDaColuna: CGFloat = 30
+    @ScaledMetric(relativeTo: .caption) private var larguraDaPosicao: CGFloat = 18
+
     var body: some View {
         List {
             summarySection
@@ -20,7 +26,8 @@ struct RachaStatsView: View {
 
     private var summarySection: some View {
         Section {
-            HStack {
+            // Os três números um embaixo do outro nos tamanhos de acessibilidade.
+            LinhaAdaptavel {
                 statTile(value: "\(racha.playedMatches.count)", label: String(localized: "Partidas"))
                 Divider()
                 statTile(value: "\(racha.totalGoals)", label: String(localized: "Gols"))
@@ -110,48 +117,82 @@ struct RachaStatsView: View {
 
     private var teamTableSection: some View {
         Section {
-            HStack(spacing: 0) {
-                Text("Time")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Group {
-                    Text("J")
-                    Text("V")
-                    Text("E")
-                    Text("D")
-                    Text("SG")
-                    Text("Pts")
-                }
-                .frame(width: 30)
-            }
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(Color.textoSecundario)
-
-            ForEach(racha.teamStandings) { standing in
-                HStack(spacing: 0) {
-                    TeamBadge(team: standing.team, font: .subheadline)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Group {
-                        Text("\(standing.played)")
-                        Text("\(standing.won)")
-                        Text("\(standing.drawn)")
-                        Text("\(standing.lost)")
-                        Text(standing.goalDifference > 0 ? "+\(standing.goalDifference)" : "\(standing.goalDifference)")
-                        Text("\(standing.points)")
-                            .fontWeight(.semibold)
+            // Nos tamanhos de acessibilidade as sete colunas não cabem na
+            // largura do iPhone; cada time vira um bloco com tudo por extenso.
+            if tamanhoDoTexto.isAccessibilitySize {
+                ForEach(racha.teamStandings) { standing in
+                    VStack(alignment: .leading, spacing: Espaco.xs) {
+                        TeamBadge(team: standing.team, font: .headline)
+                        Text(descricao(de: standing))
+                            .font(.subheadline)
+                            .foregroundStyle(Color.textoSecundario)
                     }
-                    .font(.subheadline.monospacedDigit())
-                    .frame(width: 30)
+                    .padding(.vertical, Espaco.xxs)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(standing.team.name): \(descricao(de: standing))")
                 }
-                // VoiceOver: lê a linha inteira por extenso, sem as siglas.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(standing.team.name): \(pluralized(standing.played, "jogo", "jogos")), \(pluralized(standing.won, "vitória", "vitórias")), \(pluralized(standing.drawn, "empate", "empates")), \(pluralized(standing.lost, "derrota", "derrotas")), saldo \(standing.goalDifference), \(pluralized(standing.points, "ponto", "pontos"))")
+            } else {
+                tabelaDeClassificacao
             }
         } header: {
             Text("Classificação")
         } footer: {
-            // Legenda das siglas da tabela, para ninguém precisar adivinhar.
-            Text("J jogos · V vitórias · E empates · D derrotas · SG saldo de gols · Pts pontos. 3 pontos por vitória, 1 por empate. Só contam as partidas encerradas.")
+            if tamanhoDoTexto.isAccessibilitySize {
+                Text("3 pontos por vitória, 1 por empate. Só contam as partidas encerradas.")
+            } else {
+                // Legenda das siglas da tabela, para ninguém precisar adivinhar.
+                Text("J jogos · V vitórias · E empates · D derrotas · SG saldo de gols · Pts pontos. 3 pontos por vitória, 1 por empate. Só contam as partidas encerradas.")
+            }
         }
+    }
+
+    /// A tabela com as siglas, para a fonte de tamanho normal.
+    @ViewBuilder
+    private var tabelaDeClassificacao: some View {
+        HStack(spacing: 0) {
+            Text("Time")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                Text("J")
+                Text("V")
+                Text("E")
+                Text("D")
+                Text("SG")
+                Text("Pts")
+            }
+            .frame(width: larguraDaColuna)
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(Color.textoSecundario)
+        // As siglas não ajudam no VoiceOver: cada linha já é lida por extenso.
+        .accessibilityHidden(true)
+
+        ForEach(racha.teamStandings) { standing in
+            HStack(spacing: 0) {
+                TeamBadge(team: standing.team, font: .subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    Text("\(standing.played)")
+                    Text("\(standing.won)")
+                    Text("\(standing.drawn)")
+                    Text("\(standing.lost)")
+                    Text(standing.goalDifference > 0 ? "+\(standing.goalDifference)" : "\(standing.goalDifference)")
+                    Text("\(standing.points)")
+                        .fontWeight(.semibold)
+                }
+                .font(.subheadline.monospacedDigit())
+                .frame(width: larguraDaColuna)
+            }
+            // VoiceOver: lê a linha inteira por extenso, sem as siglas.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(standing.team.name): \(descricao(de: standing))")
+        }
+    }
+
+    /// A linha da classificação por extenso, sem siglas: usada pelo VoiceOver
+    /// e pelo bloco dos tamanhos de acessibilidade.
+    private func descricao(de standing: TeamStanding) -> String {
+        "\(pluralized(standing.played, "jogo", "jogos")), \(pluralized(standing.won, "vitória", "vitórias")), \(pluralized(standing.drawn, "empate", "empates")), \(pluralized(standing.lost, "derrota", "derrotas")), saldo \(standing.goalDifference), \(pluralized(standing.points, "ponto", "pontos"))"
     }
 
     // MARK: - Listas de jogadores
@@ -186,14 +227,14 @@ struct RachaStatsView: View {
             Text("\(rank)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Color.textoSecundario)
-                .frame(width: 18, alignment: .trailing)
+                .frame(width: larguraDaPosicao, alignment: .trailing)
 
             PlayerAvatar(player: standing.player, size: 32)
 
             VStack(alignment: .leading, spacing: Espaco.xxs) {
                 Text(standing.player.name)
-                HStack(spacing: Espaco.xs) {
-                    TeamDot(team: standing.player.team, size: 7)
+                HStack(alignment: .firstTextBaseline, spacing: Espaco.xs) {
+                    BolinhaNaLinha(color: standing.player.team?.color ?? Color.secondary, font: .caption, size: 7)
                     Text(standing.teamName)
                         .font(.caption)
                         .foregroundStyle(Color.textoSecundario)

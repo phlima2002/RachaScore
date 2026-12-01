@@ -65,6 +65,7 @@ struct LiveMatchView: View {
                     confirmingFinish = true
                 } label: {
                     Label("Encerrar agora", systemImage: "flag.checkered")
+                        .labelStyle(.adaptavel)
                         .frame(maxWidth: .infinity)
                 }
                 // Botão secundário: encerrar antes da hora não é a ação
@@ -118,18 +119,21 @@ struct LiveMatchView: View {
                     .font(.title3)
                 Text("Gol")
                     .font(.subheadline.weight(.semibold))
-                HStack(spacing: Espaco.xs) {
-                    TeamDot(team: match.team(side), size: 7)
+                // A bolinha fica na altura da primeira linha do nome.
+                HStack(alignment: .firstTextBaseline, spacing: Espaco.xs) {
+                    BolinhaNaLinha(color: match.team(side)?.color ?? Color.secondary, font: .caption, size: 7)
                     Text(match.teamName(side))
                         .font(.caption)
                         .foregroundStyle(Color.textoSecundario)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, Espaco.m)
         }
         .buttonStyle(.bordered)
+        // VoiceOver: "Marcar gol do Coletes", em vez do ícone, "Gol" e o nome lidos soltos.
+        .accessibilityLabel(String(localized: "Marcar gol do \(match.teamName(side))"))
         .disabled(match.squad(side).isEmpty)
     }
 
@@ -142,9 +146,9 @@ struct LiveMatchView: View {
                     .foregroundStyle(Color.textoSecundario)
             } else {
                 ForEach(squad) { player in
-                    HStack {
+                    LinhaAdaptavel {
                         Text(player.name)
-                        Spacer()
+                        EspacadorAdaptavel()
                         let goals = player.goals(in: match)
                         let assists = player.assists(in: match)
                         if goals > 0 || assists > 0 {

@@ -24,12 +24,38 @@ struct TeamBadge: View {
     var font: Font = .body
 
     var body: some View {
-        HStack(spacing: Espaco.s) {
-            TeamColorCircle(color: team?.color ?? Color.secondary, size: 10)
+        // Alinhado pela linha de base: quando o nome quebra em duas linhas
+        // (fonte grande), a bolinha fica na altura da primeira, e não solta
+        // no meio das duas.
+        HStack(alignment: .firstTextBaseline, spacing: Espaco.s) {
+            BolinhaNaLinha(color: team?.color ?? Color.secondary, font: font, size: 10)
+            // Sem limite de linhas: com a fonte grande, o nome desce de linha
+            // em vez de ser cortado com "…".
             Text(team?.name ?? "—")
                 .font(font)
-                .lineLimit(1)
         }
+    }
+}
+
+/// A bolinha do time com a altura de uma linha de texto na fonte dada.
+///
+/// Num `HStack(alignment: .firstTextBaseline)` ela fica centralizada na
+/// primeira linha do texto ao lado, em qualquer tamanho de fonte. Por baixo
+/// há um texto invisível só para dar a altura e a linha de base certas.
+struct BolinhaNaLinha: View {
+    let color: Color
+    var font: Font = .body
+    var size: CGFloat = 10
+
+    var body: some View {
+        Text(" ")
+            .font(font)
+            .hidden()
+            .frame(width: size)
+            .overlay {
+                TeamColorCircle(color: color, size: size)
+            }
+            .accessibilityHidden(true)
     }
 }
 

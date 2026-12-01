@@ -37,7 +37,8 @@ struct PlayerDetailView: View {
                             }
                         }
 
-                    HStack(spacing: Espaco.m) {
+                    // Um embaixo do outro nos tamanhos de acessibilidade.
+                    LinhaAdaptavel(espacamento: Espaco.m) {
                         Button {
                             Task { await abrirCamera() }
                         } label: {

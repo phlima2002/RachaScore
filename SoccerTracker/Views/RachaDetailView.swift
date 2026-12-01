@@ -24,6 +24,10 @@ struct RachaDetailView: View {
     @State private var pendingMatch: Match?
     @State private var editandoRacha = false
     @State private var adicionandoTime = false
+    /// Partida que a pessoa pediu para apagar; abre a confirmação.
+    @State private var partidaParaApagar: Match?
+    /// Aviso de sucesso no topo da tela.
+    @State private var aviso: Aviso?
 
     var body: some View {
         TabView(selection: $tab) {
@@ -65,6 +69,27 @@ struct RachaDetailView: View {
         .navigationDestination(item: $pendingMatch) { match in
             MatchScreen(match: match)
         }
+        // Apagar uma partida pede confirmação, como já acontecia com o racha,
+        // o time e o jogador: os gols vão junto e não dá para desfazer.
+        .confirmationDialog(
+            String(localized: "Apagar a partida?"),
+            isPresented: Binding(
+                get: { partidaParaApagar != nil },
+                set: { if !$0 { partidaParaApagar = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: partidaParaApagar
+        ) { match in
+            Button("Apagar partida", role: .destructive) { apagar(match) }
+            Button("Cancelar", role: .cancel) { }
+        } message: { match in
+            if match.goals.isEmpty {
+                Text("\(match.teamName(.home)) x \(match.teamName(.away)). Isso não pode ser desfeito.")
+            } else {
+                Text("\(match.teamName(.home)) \(match.homeScore) x \(match.awayScore) \(match.teamName(.away)). Os \(pluralized(match.goals.count, "gol", "gols")) da partida também serão apagados. Isso não pode ser desfeito.")
+            }
+        }
+        .aviso($aviso)
     }
 
     // MARK: - Partidas
@@ -74,10 +99,13 @@ struct RachaDetailView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: Espaco.s) {
-                    HStack(spacing: Espaco.m) {
-                        Label(racha.date.appFormatted(), systemImage: "calendar")
+                    LinhaAdaptavel(espacamento: Espaco.m) {
+                        // Ícone e texto montados à mão: dentro da linha
+                        // adaptável o Label não quebrava a data em duas
+                        // linhas e a cortava ("24 de nov. d…").
+                        InfoComIcone(texto: racha.date.appFormatted(), icone: "calendar")
                         if !racha.venue.isEmpty {
-                            Label(racha.venue, systemImage: "mappin.and.ellipse")
+                            InfoComIcone(texto: racha.venue, icone: "mappin.and.ellipse")
                         }
                     }
                     .font(.caption)
@@ -87,7 +115,9 @@ struct RachaDetailView: View {
                         .font(.caption)
                         .foregroundStyle(Color.textoSecundario)
 
-                    HStack(spacing: Espaco.l) {
+                    // Os times quebram de linha quando não cabem (seis times,
+                    // ou fonte grande), em vez de terem o nome cortado.
+                    FluxoDeItens {
                         ForEach(racha.orderedTeams) { team in
                             TeamBadge(team: team, font: .caption.weight(.medium))
                         }
@@ -191,10 +221,10 @@ struct RachaDetailView: View {
                             .foregroundStyle(.tint)
                     }
                 } header: {
-                    HStack {
+                    LinhaAdaptavel {
                         TeamBadge(team: team, font: .subheadline.weight(.semibold))
                             .textCase(nil)
-                        Spacer()
+                        EspacadorAdaptavel()
                         Text(pluralized(team.players.count, "jogador", "jogadores"))
                     }
                 }
@@ -231,13 +261,18 @@ struct RachaDetailView: View {
         }
     }
 
-    /// Apaga partidas arrastando a linha para o lado (os gols vão junto, já
-    /// que ficam dentro do documento da partida).
+    /// Apagar arrastando a linha para o lado: primeiro pede confirmação.
     private func deleteMatches(at offsets: IndexSet) {
-        let ordered = racha.orderedMatches
-        for index in offsets {
-            loja.apagar(ordered[index])
-        }
+        guard let index = offsets.first else { return }
+        partidaParaApagar = racha.orderedMatches[index]
+    }
+
+    /// Apaga de fato, depois da confirmação (os gols vão junto, já que ficam
+    /// dentro do documento da partida), e avisa.
+    private func apagar(_ match: Match) {
+        loja.apagar(match)
+        partidaParaApagar = nil
+        aviso = .sucesso(String(localized: "Partida apagada"))
     }
 }
 
@@ -284,6 +319,13 @@ struct MatchScreen: View {
         }
         .onChange(of: match.isGoalLimitReached) { _, chegou in
             if chegou { encerrar(por: .limiteDeGols) }
+        }
+        // O onChange só percebe a mudança com a tela aberta. Se a partida já
+        // chega aqui no limite (reaberta e deixada assim, ou o app fechou
+        // antes de encerrar), ela ficava "ao vivo" com o placar dizendo
+        // "Acabou". Ao abrir, confere e encerra.
+        .onAppear {
+            if match.isGoalLimitReached { encerrar(por: .limiteDeGols) }
         }
         .task {
             // O cronômetro é calculado a partir de uma data, então ninguém
@@ -341,18 +383,20 @@ private struct MatchRow: View {
     let match: Match
 
     var body: some View {
-        HStack(spacing: Espaco.m) {
+        // Nos tamanhos de acessibilidade o selo "AO VIVO" desce para baixo
+        // do placar, em vez de tirar largura do nome dos times.
+        LinhaAdaptavel(espacamento: Espaco.m) {
             VStack(alignment: .leading, spacing: Espaco.xs) {
-                HStack(spacing: Espaco.s) {
-                    TeamDot(team: match.homeTeam, size: 8)
-                    Text(match.teamName(.home)).lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: Espaco.s) {
+                    BolinhaNaLinha(color: match.homeTeam?.color ?? Color.secondary, size: 8)
+                    Text(match.teamName(.home))
                     Spacer(minLength: 6)
                     Text("\(match.homeScore)")
                         .font(.body.weight(.semibold).monospacedDigit())
                 }
-                HStack(spacing: Espaco.s) {
-                    TeamDot(team: match.awayTeam, size: 8)
-                    Text(match.teamName(.away)).lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: Espaco.s) {
+                    BolinhaNaLinha(color: match.awayTeam?.color ?? Color.secondary, size: 8)
+                    Text(match.teamName(.away))
                     Spacer(minLength: 6)
                     Text("\(match.awayScore)")
                         .font(.body.weight(.semibold).monospacedDigit())
@@ -369,5 +413,21 @@ private struct MatchRow: View {
             }
         }
         .padding(.vertical, Espaco.xxs)
+    }
+}
+
+/// Ícone e texto lado a lado, com o ícone na altura da primeira linha e o
+/// texto livre para quebrar quantas linhas precisar.
+private struct InfoComIcone: View {
+    let texto: String
+    let icone: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Espaco.s) {
+            Image(systemName: icone)
+                .accessibilityHidden(true)
+            Text(texto)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

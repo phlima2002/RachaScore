@@ -35,18 +35,7 @@ struct NewMatchView: View {
                 teamSection(title: String(localized: "Time 2"), selection: $awayTeam, other: homeTeam)
 
                 Section {
-                    Picker("Gols", selection: $goalLimit) {
-                        Text("2 gols").tag(2)
-                        Text("3 gols").tag(3)
-                    }
-                    .pickerStyle(.segmented)
-
-                    Picker("Minutos", selection: $lengthMinutes) {
-                        ForEach([7, 8, 9, 10], id: \.self) { minutes in
-                            Text("\(minutes) min").tag(minutes)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    SeletorDeRegras(limiteGols: $goalLimit, duracaoMinutos: $lengthMinutes)
                 } header: {
                     Text("Esta partida termina em")
                 } footer: {
@@ -94,6 +83,8 @@ struct NewMatchView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // O ✓ é só visual; o VoiceOver anuncia "selecionado".
+                .accessibilityAddTraits(selection.wrappedValue?.id == team.id ? .isSelected : [])
                 .disabled(other?.id == team.id)
                 .opacity(other?.id == team.id ? 0.35 : 1)
             }

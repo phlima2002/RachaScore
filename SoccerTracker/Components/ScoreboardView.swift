@@ -5,22 +5,28 @@ import SwiftUI
 struct ScoreboardView: View {
     let match: Match
 
+    /// Tamanhos do placar que crescem junto com a fonte escolhida nos Ajustes
+    /// do iPhone (Tamanho do Texto). Com um número fixo, o placar ficava do
+    /// mesmo tamanho mesmo com a fonte em 200%.
+    @ScaledMetric(relativeTo: .largeTitle) private var tamanhoDoPlacar: CGFloat = 40
+    @ScaledMetric(relativeTo: .title) private var tamanhoDoTraco: CGFloat = 26
+
     var body: some View {
         VStack(spacing: Espaco.m) {
             HStack(alignment: .center, spacing: Espaco.s) {
                 teamColumn(.home)
 
                 Text("\(match.homeScore)")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.system(size: tamanhoDoPlacar, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
 
                 Text("–")
-                    .font(.system(size: 26, weight: .light, design: .rounded))
+                    .font(.system(size: tamanhoDoTraco, weight: .light, design: .rounded))
                     .foregroundStyle(Color.textoSecundario)
 
                 Text("\(match.awayScore)")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.system(size: tamanhoDoPlacar, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
 
@@ -38,7 +44,10 @@ struct ScoreboardView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, Espaco.l)
         .padding(.horizontal, Espaco.m)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        // Fundo do cartão igual ao das linhas da lista. O cinza translúcido de
+        // antes deixava "Ao vivo" (4,4:1) e "Acabou — … venceu" (4,1:1) abaixo
+        // de 4,5:1 no modo claro; sobre este fundo eles ficam em 5,4:1 e 5,0:1.
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         // VoiceOver: lê o placar inteiro de uma vez, dizendo de quem é cada
         // número, em vez de "2", "traço", "0" soltos.
         .accessibilityElement(children: .ignore)

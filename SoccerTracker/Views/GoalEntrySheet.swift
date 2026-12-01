@@ -15,6 +15,9 @@ struct GoalEntrySheet: View {
     @State private var recordMinute = false
     @State private var minute = 1
 
+    /// Largura do campo do minuto, que cresce com a fonte.
+    @ScaledMetric(relativeTo: .body) private var larguraDoMinuto: CGFloat = 46
+
     /// Quem pode ter feito o gol: o próprio time, ou o adversário quando é
     /// gol contra.
     private var scorerCandidates: [Player] {
@@ -37,7 +40,7 @@ struct GoalEntrySheet: View {
                     }
                 }
 
-                Section("Quem fez o gol") {
+                Section {
                     if scorerCandidates.isEmpty {
                         Text("Esse time ainda não tem jogadores.")
                             .foregroundStyle(Color.textoSecundario)
@@ -48,6 +51,14 @@ struct GoalEntrySheet: View {
                                 if assister?.id == player.id { assister = nil }
                             }
                         }
+                    }
+                } header: {
+                    Text("Quem fez o gol")
+                } footer: {
+                    // Explica por que "Salvar" está apagado, em vez de deixar
+                    // a pessoa tocando num botão que não responde.
+                    if scorer == nil && !scorerCandidates.isEmpty {
+                        Text("Escolha quem fez o gol para poder salvar.")
                     }
                 }
 
@@ -70,11 +81,14 @@ struct GoalEntrySheet: View {
                         HStack(spacing: Espaco.s) {
                             Text("Minuto")
                             Spacer(minLength: 8)
-                            TextField("0", value: $minute, format: .number)
+                            // O rótulo do campo é "Minuto" (é o que o VoiceOver
+                            // lê); o "0" é só o exemplo que aparece vazio.
+                            TextField("Minuto", value: $minute, format: .number, prompt: Text("0"))
                                 .keyboardType(.numberPad)
                                 .multilineTextAlignment(.trailing)
                                 .monospacedDigit()
-                                .frame(width: 46)
+                                .frame(minWidth: larguraDoMinuto)
+                                .fixedSize()
                             Text("'")
                                 .foregroundStyle(Color.textoSecundario)
                             Stepper("Minuto", value: $minute, in: 1...(match.lengthMinutes + 5))

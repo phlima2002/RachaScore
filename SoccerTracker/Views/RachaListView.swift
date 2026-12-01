@@ -152,19 +152,25 @@ private struct RachaRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Espaco.s) {
-            HStack {
+            LinhaAdaptavel {
                 Text(racha.name)
                     .font(.headline)
-                Spacer()
+                EspacadorAdaptavel()
                 Text(racha.date, format: .dateTime.day().month(.abbreviated))
                     .font(.caption)
                     .foregroundStyle(Color.textoSecundario)
             }
 
-            HStack(spacing: Espaco.s) {
-                ForEach(racha.orderedTeams) { team in
-                    TeamDot(team: team, size: 8)
+            LinhaAdaptavel(espacamento: Espaco.s) {
+                // As bolinhas só mostram as cores; para o VoiceOver elas
+                // viram a lista com o nome dos times.
+                HStack(spacing: Espaco.s) {
+                    ForEach(racha.orderedTeams) { team in
+                        TeamDot(team: team, size: 8)
+                    }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Times: \(racha.orderedTeams.map(\.name).joined(separator: ", "))"))
                 Text(matchSummary)
                     .font(.caption)
                     .foregroundStyle(Color.textoSecundario)

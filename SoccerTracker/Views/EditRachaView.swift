@@ -37,18 +37,7 @@ struct EditRachaView: View {
                 }
 
                 Section {
-                    Picker("Gols", selection: $limiteGols) {
-                        Text("2 gols").tag(2)
-                        Text("3 gols").tag(3)
-                    }
-                    .pickerStyle(.segmented)
-
-                    Picker("Minutos", selection: $duracaoMinutos) {
-                        ForEach([7, 8, 9, 10], id: \.self) { minutos in
-                            Text("\(minutos) min").tag(minutos)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    SeletorDeRegras(limiteGols: $limiteGols, duracaoMinutos: $duracaoMinutos)
                 } header: {
                     Text("Toda partida termina em")
                 } footer: {

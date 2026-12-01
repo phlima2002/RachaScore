@@ -8,6 +8,10 @@ import SwiftUI
 struct MatchTimerView: View {
     @Bindable var match: Match
 
+    /// O relógio cresce junto com a fonte escolhida nos Ajustes do iPhone.
+    @ScaledMetric(relativeTo: .largeTitle) private var tamanhoDoRelogio: CGFloat = 42
+    @Environment(\.dynamicTypeSize) private var tamanhoDoTexto
+
     var body: some View {
         // Só redesenha a tela a cada meio segundo enquanto o relógio está
         // rodando; parado, não gasta bateria à toa.
@@ -27,10 +31,13 @@ struct MatchTimerView: View {
 
         return VStack(spacing: Espaco.m) {
             Text(Self.clock(remaining))
-                .font(.system(size: 42, weight: .semibold, design: .rounded))
+                .font(.system(size: tamanhoDoRelogio, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(timeUp ? Color.erro : Color.primary)
                 .contentTransition(.numericText())
+                // O VoiceOver leria "7:05" como horário; aqui ele diz quanto
+                // tempo falta, por extenso.
+                .accessibilityLabel(Self.tempoRestantePorExtenso(remaining))
 
             if timeUp {
                 Label("Deu o tempo", systemImage: "timer")
@@ -42,7 +49,13 @@ struct MatchTimerView: View {
                     .foregroundStyle(Color.textoSecundario)
             }
 
-            HStack(spacing: Espaco.m) {
+            // Lado a lado com a fonte normal; um embaixo do outro nos tamanhos
+            // de acessibilidade, senão "Pausar" e "Zerar" quebram no meio da
+            // palavra por falta de largura.
+            let disposicao = tamanhoDoTexto.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: Espaco.m))
+                : AnyLayout(HStackLayout(spacing: Espaco.m))
+            disposicao {
                 Button {
                     if match.isTimerRunning {
                         match.pauseTimer()
@@ -74,6 +87,17 @@ struct MatchTimerView: View {
     private var startButtonTitle: String {
         if match.isTimerRunning { return String(localized: "Pausar") }
         return match.hasTimerStarted ? String(localized: "Retomar") : String(localized: "Começar")
+    }
+
+    /// O tempo que falta, para o VoiceOver: 425 → "Tempo restante: 7 minutos e 5 segundos".
+    static func tempoRestantePorExtenso(_ seconds: Double) -> String {
+        let total = max(0, Int(seconds.rounded(.up)))
+        let minutos = pluralized(total / 60, "minuto", "minutos")
+        let segundos = pluralized(total % 60, "segundo", "segundos")
+        if total == 0 { return String(localized: "Tempo esgotado") }
+        if total < 60 { return String(localized: "Tempo restante: \(segundos)") }
+        if total % 60 == 0 { return String(localized: "Tempo restante: \(minutos)") }
+        return String(localized: "Tempo restante: \(minutos) e \(segundos)")
     }
 
     /// Formata segundos como relógio: 425 → "7:05".

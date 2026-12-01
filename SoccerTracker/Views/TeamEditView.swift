@@ -164,10 +164,11 @@ struct PlayerRow: View {
     let player: Player
 
     var body: some View {
-        HStack(spacing: Espaco.m) {
+        // Foto, nome e gols um embaixo do outro nos tamanhos de acessibilidade.
+        LinhaAdaptavel(espacamento: Espaco.m) {
             PlayerAvatar(player: player, size: 34)
             Text(player.name)
-            Spacer()
+            EspacadorAdaptavel()
             if player.goalCount > 0 || player.assistCount > 0 {
                 Text(resumoDeGols(gols: player.goalCount, assistencias: player.assistCount))
                     .font(.caption.monospacedDigit())
